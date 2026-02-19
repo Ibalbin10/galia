@@ -1,5 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server";
-import { createSupabaseMiddlewareClient } from "@/lib/supabase-middleware";
+import { createSupabaseMiddlewareClient } from "./src/lib/supabase-middleware";
 
 export async function middleware(request: NextRequest) {
   const response = NextResponse.next({ request });
