@@ -47,6 +47,11 @@ export default function RootLayout() {
       return;
     }
 
+    fetchOnboardingStatus();
+  }, [session]);
+
+  function fetchOnboardingStatus() {
+    if (!session) return;
     supabase
       .from("profiles")
       .select("onboarding_completed")
@@ -56,7 +61,7 @@ export default function RootLayout() {
         if (error) return;
         setOnboardingDone(data?.onboarding_completed ?? false);
       });
-  }, [session]);
+  }
 
   useEffect(() => {
     if (!initialized || !loaded) return;
@@ -73,7 +78,7 @@ export default function RootLayout() {
         router.replace("/(tabs)");
       }
     } else if (session && !inOnboardingGroup && onboardingDone === false) {
-      router.replace("/(onboarding)/commitment");
+      fetchOnboardingStatus();
     }
   }, [session, initialized, loaded, segments, onboardingDone]);
 
