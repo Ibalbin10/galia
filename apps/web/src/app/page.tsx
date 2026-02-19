@@ -36,7 +36,7 @@ function Hero() {
             </h1>
             <p className="animate-hero-enter delay-200 text-lg text-muted max-w-md leading-relaxed mb-10">
               Conversaciones con sentido en 5 minutos al día. Preguntas, juegos
-              e insights personalizados para vuestra relación, con Galia.
+              e insights personalizados para vuestra relación.
             </p>
             <div className="flex flex-col items-start gap-4">
               <Link
@@ -110,12 +110,6 @@ function Hero() {
 
 const BENEFITS = [
   {
-    icon: "5\u2019",
-    title: "5 minutos al día",
-    description:
-      "Sin tiempo? Sin excusa. Galia está diseñada para parejas con vidas reales. Check-in rápido, impacto real.",
-  },
-  {
     icon: "💬",
     title: "Conoceros mejor",
     description:
@@ -149,7 +143,7 @@ function Benefits() {
           </h2>
         </div>
 
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="grid sm:grid-cols-3 gap-6">
           {BENEFITS.map((b, i) => (
             <div
               key={b.title}
@@ -196,7 +190,7 @@ const FEATURES = [
     title: "Pulse",
     subtitle: "Check-in emocional diario",
     description:
-      "¿Cómo estáis hoy? Puntúa del 1 al 5, elige emociones e identifica qué os está influyendo. Cada día, en 5 minutos.",
+      "Puntúa del 1 al 5 cómo os sentís, elige emociones y marca qué os está influyendo positiva o negativamente. Rápido y privado.",
     accent: "bg-primary/10 text-primary",
   },
   {
@@ -204,15 +198,15 @@ const FEATURES = [
     title: "Explore",
     subtitle: "Preguntas, quizzes y juegos",
     description:
-      "Una pregunta nueva cada día. Quizzes de compatibilidad. Juegos para descubrir cuánto os conocéis. Nunca os aburriréis.",
+      "Una pregunta nueva cada día. Quizzes de compatibilidad. Juegos de predicción: ¿Tú o yo? y ¿Esto o lo otro? Cada uno responde por separado antes de ver al otro.",
     accent: "bg-button/15 text-button",
   },
   {
     tag: "03",
     title: "Insights",
-    subtitle: "Entended vuestros patrones",
+    subtitle: "Vuestros patrones, claros",
     description:
-      "Visualizad cómo evoluciona vuestra conexión semana a semana. Emociones, influencias y tendencias.",
+      "Gráfico semanal de pulses, emociones más frecuentes, influencias positivas y negativas. Ve tus datos, los de tu pareja o los de los dos juntos.",
     accent: "bg-accent-green/10 text-accent-green",
   },
 ];

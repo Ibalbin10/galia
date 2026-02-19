@@ -2,23 +2,20 @@
 
 ## Navbar
 - Logo: **GALIA**
-- CTA: **Descarga la app**
+- CTA: **Iniciar sesión**
 
 ---
 
 ## Hero
 - Headline: **¿Qué pareja preferiríais ser esta noche?**
-- Subtítulo: **Conversaciones con sentido en 5 minutos al día. Preguntas, juegos e insights personalizados para vuestra relación, con Galia.**
-- CTA primario: **Descarga la app**
-- CTA secundario: **Cómo funciona**
+- Subtítulo: **Conversaciones con sentido en 5 minutos al día. Preguntas, juegos e insights personalizados para vuestra relación.**
+- CTA primario: **Empieza gratis**
+- CTA secundario: **Cómo funciona ↓**
 
 ---
 
-## Beneficios (4 cards)
+## Beneficios (3 cards)
 - Título sección: **Vuestra relación merece 5 minutos al día**
-
-### 5 minutos al día
-**Sin tiempo? Sin excusa. Galia está diseñada para parejas con vidas reales. Check-in rápido, impacto real.**
 
 ### Conoceros mejor
 **Preguntas que sacan lo que no sale solo. Ambos respondéis antes de ver la respuesta del otro.**
@@ -41,26 +38,26 @@
 
 ### Pulse
 - Subtítulo: **Check-in emocional diario**
-- Descripción: **¿Cómo estáis hoy? Puntúa del 1 al 5, elige emociones e identifica qué os está influyendo. Cada día, en 5 minutos.**
+- Descripción: **Puntúa del 1 al 5 cómo os sentís, elige emociones y marca qué os está influyendo positiva o negativamente. Rápido y privado.**
 
 ### Explore
 - Subtítulo: **Preguntas, quizzes y juegos**
-- Descripción: **Una pregunta nueva cada día. Quizzes de compatibilidad. Juegos para descubrir cuánto os conocéis. Nunca os aburriréis.**
+- Descripción: **Una pregunta nueva cada día. Quizzes de compatibilidad. Juegos de predicción: ¿Tú o yo? y ¿Esto o lo otro? Cada uno responde por separado antes de ver al otro.**
 
 ### Insights
-- Subtítulo: **Entended vuestros patrones**
-- Descripción: **Visualizad cómo evoluciona vuestra conexión semana a semana. Emociones, influencias y tendencias.**
+- Subtítulo: **Vuestros patrones, claros**
+- Descripción: **Gráfico semanal de pulses, emociones más frecuentes, influencias positivas y negativas. Ve tus datos, los de tu pareja o los de los dos juntos.**
 
 ---
 
 ## Cómo funciona (3 pasos)
 - Título sección: **Tres pasos, cinco minutos**
 
-### Paso 01 — Descargad Galia
-**Disponible en iOS y Android. Cuenta creada en 30 segundos.**
+### Paso 01 — Crea tu cuenta
+**Regístrate gratis en 30 segundos. Solo necesitas un email.**
 
 ### Paso 02 — Invita a tu pareja
-**Le envías un código y listo. Solo necesitáis un móvil cada uno.**
+**Le envías un código y listo. Solo necesitáis un navegador cada uno.**
 
 ### Paso 03 — Cread vuestra rutina
 **Un pulse, una pregunta, insights compartidos. Cada día, juntos.**
@@ -92,8 +89,7 @@
 ## CTA final
 - Headline: **Juntos sois más fuertes**
 - Body: **Las mejores relaciones no son las perfectas — son las que se cuidan cada día.**
-- CTA: **Descarga la app**
-- Nota: **Próximamente en App Store y Google Play.**
+- CTA: **Empieza gratis**
 
 ---
 
@@ -105,9 +101,9 @@
 ---
 
 ## Notas de tono
-- **Positivo siempre**: hablamos de fortaleza, equipo y cuidarse — nunca de miedo
+- **Positivo siempre**: fortaleza, equipo y cuidarse — nunca miedo
 - **Referencia gala**: sección propia breve — "un pequeño pueblo que resistía unido"
 - **Cercano**: tuteo, frases cortas, humor ligero ("cuánto os queda por descubrir", "sin trampas")
-- **No es terapia**: posicionamiento claro como bienestar, no clínico (inspirado en Agape)
-- **FAQ**: resuelve objeciones principales (inspirado en Agape)
-- **CTA**: "Descarga la app" — sin repetir "gratis" en cada botón
+- **No es terapia**: bienestar, no clínico
+- **Web-first**: no referencias a "descargar" ni app stores. CTAs apuntan a registro web
+- **CTA consistente**: "Empieza gratis"
