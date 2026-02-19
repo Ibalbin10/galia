@@ -24,7 +24,7 @@ interface InfluenceCount {
   negativeCount: number;
 }
 
-const DAY_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const DAY_LABELS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
 
 function getWeekDates(): string[] {
   const today = new Date();
@@ -256,16 +256,16 @@ export default function InsightsPage() {
           <span className="text-5xl">💑</span>
         </div>
         <h2 className="font-serif text-2xl text-primary font-light mb-2">
-          Pair up first
+          Conecta primero
         </h2>
         <p className="text-muted text-center mb-7">
-          Connect with your partner to see shared insights.
+          Conecta con tu pareja para ver insights compartidos.
         </p>
         <Link
           href="/app/pair"
           className="bg-primary text-white px-8 py-3 rounded-xl font-semibold hover:bg-primary-dark transition-colors"
         >
-          Invite my partner
+          Invitar a mi pareja
         </Link>
       </div>
     );
@@ -278,7 +278,7 @@ export default function InsightsPage() {
       <h1 className="font-serif text-3xl text-primary font-light text-center mb-1">
         Insights
       </h1>
-      <p className="text-muted text-center mb-6">This week</p>
+      <p className="text-muted text-center mb-6">Esta semana</p>
 
       {/* Toggle */}
       <div className="flex bg-card rounded-full p-1 mb-7">
@@ -292,7 +292,7 @@ export default function InsightsPage() {
                 : "text-light hover:text-text"
             }`}
           >
-            {mode === "me" ? "Me" : mode === "partner" ? "Partner" : "Us"}
+            {mode === "me" ? "Yo" : mode === "partner" ? "Pareja" : "Juntos"}
           </button>
         ))}
       </div>
@@ -301,10 +301,10 @@ export default function InsightsPage() {
         <div className="text-center pt-16">
           <span className="text-6xl block mb-4">📊</span>
           <h2 className="font-serif text-2xl text-primary font-light mb-2">
-            No pulses yet
+            Aún no hay pulses
           </h2>
           <p className="text-muted">
-            Complete your daily pulse to see insights here.
+            Completa tu pulse diario para ver insights aquí.
           </p>
         </div>
       ) : (
@@ -312,7 +312,7 @@ export default function InsightsPage() {
           {/* Weekly chart */}
           <div className="bg-card rounded-2xl p-5 mb-4">
             <p className="text-xs font-semibold text-light uppercase tracking-wider mb-4">
-              Weekly Pulse
+              Pulse semanal
             </p>
             <div className="flex justify-between items-end h-28">
               {weekRatings.map((day, i) => {
@@ -352,13 +352,13 @@ export default function InsightsPage() {
           <div className="grid grid-cols-2 gap-3 mb-4">
             <div className="bg-card rounded-2xl p-5 text-center">
               <p className="text-3xl font-light text-primary">{pulseCount}</p>
-              <p className="text-xs text-light mt-1">Pulses</p>
+              <p className="text-xs text-light mt-1">Pulses realizados</p>
             </div>
             <div className="bg-card rounded-2xl p-5 text-center">
               <p className="text-3xl font-light text-primary">
                 {avgRating !== null ? avgRating : "-"}
               </p>
-              <p className="text-xs text-light mt-1">Average</p>
+              <p className="text-xs text-light mt-1">Media</p>
             </div>
           </div>
 
@@ -366,7 +366,7 @@ export default function InsightsPage() {
           {topEmotions.length > 0 && (
             <div className="bg-card rounded-2xl p-5 mb-4">
               <p className="text-xs font-semibold text-light uppercase tracking-wider mb-4">
-                Top Emotions
+                Emociones principales
               </p>
               <div className="flex gap-5 overflow-x-auto py-1">
                 {topEmotions.map((em) => (
@@ -388,7 +388,7 @@ export default function InsightsPage() {
           {topInfluences.length > 0 && (
             <div className="bg-card rounded-2xl p-5 mb-4">
               <p className="text-xs font-semibold text-light uppercase tracking-wider mb-4">
-                Top Influences
+                Influencias principales
               </p>
               <div className="space-y-3.5">
                 {topInfluences.map((inf) => {

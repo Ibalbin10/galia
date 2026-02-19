@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import {
   View,
   Text,
@@ -7,7 +7,7 @@ import {
   ScrollView,
   ActivityIndicator,
 } from "react-native";
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { supabase } from "../../lib/supabase";
 import { TabHeader } from "../../components/TabHeader";
 
@@ -29,6 +29,14 @@ interface InfluenceCount {
   count: number;
   positiveCount: number;
   negativeCount: number;
+}
+
+interface ActivityItem {
+  id: string;
+  title: string;
+  type: "quiz" | "game" | "question";
+  route: string;
+  date?: string;
 }
 
 const DAY_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -65,6 +73,8 @@ export default function InsightsScreen() {
   const [relationshipId, setRelationshipId] = useState<string | null>(null);
   const [hasData, setHasData] = useState(false);
   const [noPair, setNoPair] = useState(false);
+  const [yourTurn, setYourTurn] = useState<ActivityItem[]>([]);
+  const [history, setHistory] = useState<ActivityItem[]>([]);
 
   useEffect(() => {
     loadUserContext();
@@ -75,6 +85,105 @@ export default function InsightsScreen() {
       loadInsights();
     }
   }, [viewMode, userId, relationshipId]);
+
+  const loadActivities = useCallback(async () => {
+    if (!userId || !partnerId) return;
+
+    const [myQuizR, partnerQuizR, myGameR, partnerGameR, myQR, partnerQR, quizzesR, gamesR, questionsR] =
+      await Promise.all([
+        supabase.from("quiz_responses").select("quiz_id, completed_at").eq("user_id", userId),
+        supabase.from("quiz_responses").select("quiz_id, completed_at").eq("user_id", partnerId),
+        supabase.from("game_responses").select("game_id, completed_at").eq("user_id", userId),
+        supabase.from("game_responses").select("game_id, completed_at").eq("user_id", partnerId),
+        supabase.from("question_responses").select("question_id, question_date").eq("user_id", userId),
+        supabase.from("question_responses").select("question_id, question_date").eq("user_id", partnerId),
+        supabase.from("quizzes").select("id, title"),
+        supabase.from("games").select("id, title, game_type"),
+        supabase.from("daily_questions").select("id, question_text"),
+      ]);
+
+    const myQuizIds = new Set((myQuizR.data ?? []).map((r: { quiz_id: string }) => r.quiz_id));
+    const partnerQuizIds = new Set((partnerQuizR.data ?? []).map((r: { quiz_id: string }) => r.quiz_id));
+    const myGameIds = new Set((myGameR.data ?? []).map((r: { game_id: string }) => r.game_id));
+    const partnerGameIds = new Set((partnerGameR.data ?? []).map((r: { game_id: string }) => r.game_id));
+
+    const myQKeys = new Set(
+      (myQR.data ?? []).map((r: { question_id: string; question_date: string }) => `${r.question_id}__${r.question_date}`)
+    );
+    const partnerQEntries = (partnerQR.data ?? []) as { question_id: string; question_date: string }[];
+
+    const quizMap = new Map((quizzesR.data ?? []).map((q: { id: string; title: string }) => [q.id, q.title]));
+    const gameMap = new Map((gamesR.data ?? []).map((g: { id: string; title: string }) => [g.id, g.title]));
+    const questionMap = new Map(
+      (questionsR.data ?? []).map((q: { id: string; question_text: string }) => [q.id, q.question_text])
+    );
+
+    const partnerQuizDates = new Map(
+      (partnerQuizR.data ?? []).map((r: { quiz_id: string; completed_at: string }) => [r.quiz_id, r.completed_at])
+    );
+    const partnerGameDates = new Map(
+      (partnerGameR.data ?? []).map((r: { game_id: string; completed_at: string }) => [r.game_id, r.completed_at])
+    );
+    const myQuizDates = new Map(
+      (myQuizR.data ?? []).map((r: { quiz_id: string; completed_at: string }) => [r.quiz_id, r.completed_at])
+    );
+    const myGameDates = new Map(
+      (myGameR.data ?? []).map((r: { game_id: string; completed_at: string }) => [r.game_id, r.completed_at])
+    );
+
+    const turn: ActivityItem[] = [];
+    const hist: ActivityItem[] = [];
+
+    for (const [qid, title] of quizMap) {
+      const iDid = myQuizIds.has(qid);
+      const partnerDid = partnerQuizIds.has(qid);
+      if (partnerDid && !iDid) {
+        turn.push({ id: qid, title, type: "quiz", route: `/quiz/${qid}` });
+      }
+      if (iDid && partnerDid) {
+        const date = myQuizDates.get(qid) ?? partnerQuizDates.get(qid) ?? "";
+        hist.push({ id: qid, title, type: "quiz", route: `/quiz/${qid}`, date });
+      }
+    }
+
+    for (const [gid, title] of gameMap) {
+      const iDid = myGameIds.has(gid);
+      const partnerDid = partnerGameIds.has(gid);
+      if (partnerDid && !iDid) {
+        turn.push({ id: gid, title, type: "game", route: `/game/${gid}` });
+      }
+      if (iDid && partnerDid) {
+        const date = myGameDates.get(gid) ?? partnerGameDates.get(gid) ?? "";
+        hist.push({ id: gid, title, type: "game", route: `/game/${gid}`, date });
+      }
+    }
+
+    for (const entry of partnerQEntries) {
+      const key = `${entry.question_id}__${entry.question_date}`;
+      const qText = questionMap.get(entry.question_id);
+      if (!qText) continue;
+      const shortTitle = qText.length > 50 ? qText.slice(0, 50) + "…" : qText;
+      if (!myQKeys.has(key)) {
+        turn.push({ id: key, title: shortTitle, type: "question", route: "/explore" });
+      } else {
+        hist.push({ id: key, title: shortTitle, type: "question", route: "/explore", date: entry.question_date });
+      }
+    }
+
+    hist.sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""));
+    setYourTurn(turn);
+    setHistory(hist);
+  }, [userId, partnerId]);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (userId && partnerId) loadActivities();
+    }, [userId, partnerId, loadActivities])
+  );
+
+  useEffect(() => {
+    if (userId && partnerId) loadActivities();
+  }, [userId, partnerId, loadActivities]);
 
   async function loadUserContext() {
     const {
@@ -430,6 +539,69 @@ export default function InsightsScreen() {
           )}
         </>
       )}
+
+      {/* Your turn */}
+      <View style={styles.card}>
+        <Text style={styles.cardTitle}>Your Turn</Text>
+        {yourTurn.length === 0 ? (
+          <View style={styles.activityEmpty}>
+            <Text style={styles.activityEmptyEmoji}>✅</Text>
+            <Text style={styles.activityEmptyText}>You're all caught up!</Text>
+          </View>
+        ) : (
+          yourTurn.slice(0, 5).map((item) => (
+            <Pressable
+              key={item.id}
+              style={styles.activityRow}
+              onPress={() => router.push(item.route as never)}
+            >
+              <Text style={styles.activityEmoji}>
+                {item.type === "quiz" ? "📝" : item.type === "game" ? "🎮" : "💬"}
+              </Text>
+              <View style={styles.activityInfo}>
+                <View style={styles.activityBadge}>
+                  <Text style={styles.activityBadgeText}>
+                    {item.type === "quiz" ? "Quiz" : item.type === "game" ? "Game" : "Question"}
+                  </Text>
+                </View>
+                <Text style={styles.activityTitle} numberOfLines={1}>{item.title}</Text>
+              </View>
+              <Text style={styles.activityArrow}>›</Text>
+            </Pressable>
+          ))
+        )}
+      </View>
+
+      {/* History */}
+      {history.length > 0 && (
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>Completed Together</Text>
+          {history.slice(0, 10).map((item) => (
+            <Pressable
+              key={item.id}
+              style={styles.activityRow}
+              onPress={() => router.push(item.route as never)}
+            >
+              <Text style={styles.activityEmoji}>
+                {item.type === "quiz" ? "📝" : item.type === "game" ? "🎮" : "💬"}
+              </Text>
+              <View style={styles.activityInfo}>
+                <View style={styles.activityBadge}>
+                  <Text style={styles.activityBadgeText}>
+                    {item.type === "quiz" ? "Quiz" : item.type === "game" ? "Game" : "Question"}
+                  </Text>
+                </View>
+                <Text style={styles.activityTitle} numberOfLines={1}>{item.title}</Text>
+              </View>
+              {item.date && (
+                <Text style={styles.activityDate}>
+                  {new Date(item.date).toLocaleDateString(undefined, { month: "short", day: "numeric" })}
+                </Text>
+              )}
+            </Pressable>
+          ))}
+        </View>
+      )}
     </ScrollView>
   );
 }
@@ -724,5 +896,59 @@ const styles = StyleSheet.create({
     color: "#999",
     fontSize: 15,
     textAlign: "center",
+  },
+  activityRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: 12,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: "#F0E8E5",
+  },
+  activityEmoji: {
+    fontSize: 22,
+    marginRight: 12,
+  },
+  activityInfo: {
+    flex: 1,
+  },
+  activityBadge: {
+    alignSelf: "flex-start",
+    backgroundColor: "#F0E8E5",
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 6,
+    marginBottom: 4,
+  },
+  activityBadgeText: {
+    fontSize: 11,
+    fontWeight: "600",
+    color: "#B0A8A4",
+  },
+  activityTitle: {
+    fontSize: 15,
+    fontWeight: "500",
+    color: "#333",
+  },
+  activityArrow: {
+    fontSize: 22,
+    color: "#C9ADA1",
+    marginLeft: 8,
+  },
+  activityDate: {
+    fontSize: 12,
+    color: "#B0A8A4",
+    marginLeft: 8,
+  },
+  activityEmpty: {
+    alignItems: "center",
+    paddingVertical: 20,
+  },
+  activityEmptyEmoji: {
+    fontSize: 32,
+    marginBottom: 8,
+  },
+  activityEmptyText: {
+    fontSize: 14,
+    color: "#B0A8A4",
   },
 });

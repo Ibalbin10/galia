@@ -1,28 +1,18 @@
-import { useEffect, useState, useCallback } from "react";
+import { useState, useCallback } from "react";
 import {
   View,
   Text,
   Pressable,
   StyleSheet,
-  TextInput,
-  Alert,
-  ActivityIndicator,
   ScrollView,
+  ActivityIndicator,
 } from "react-native";
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { supabase } from "../../lib/supabase";
 import { TabHeader } from "../../components/TabHeader";
 
-interface DailyQuestion {
-  id: string;
-  category: string;
-  question_text: string;
-}
-
-interface QuestionResponse {
-  user_id: string;
-  answer_text: string;
-}
+type Filter = "all" | "unanswered" | "answered";
+type Section = "quizzes" | "games" | "questions";
 
 interface Quiz {
   id: string;
@@ -41,7 +31,12 @@ interface Game {
   completed: boolean;
 }
 
-type QuestionState = "answer" | "waiting" | "reveal";
+interface QuestionItem {
+  id: string;
+  category: string;
+  question_text: string;
+  answered: boolean;
+}
 
 const CATEGORY_EMOJI: Record<string, string> = {
   gratitude: "🙏",
@@ -55,23 +50,26 @@ const CATEGORY_EMOJI: Record<string, string> = {
   growth: "🌱",
 };
 
+const CATEGORY_LABELS: Record<string, string> = {
+  gratitude: "Gratitude",
+  communication: "Communication",
+  conflict: "Conflict",
+  love_languages: "Love Languages",
+  future: "Future",
+  fun: "Fun",
+  intimacy: "Intimacy",
+  connection: "Connection",
+  growth: "Growth",
+};
+
 export default function ExploreScreen() {
   const [loading, setLoading] = useState(true);
   const [noPair, setNoPair] = useState(false);
-  const [userId, setUserId] = useState<string | null>(null);
-  const [relationshipId, setRelationshipId] = useState<string | null>(null);
-  const [partnerName, setPartnerName] = useState("Your partner");
-
-  const [question, setQuestion] = useState<DailyQuestion | null>(null);
-  const [questionState, setQuestionState] = useState<QuestionState>("answer");
-  const [answer, setAnswer] = useState("");
-  const [myResponse, setMyResponse] = useState<QuestionResponse | null>(null);
-  const [partnerResponse, setPartnerResponse] =
-    useState<QuestionResponse | null>(null);
-  const [submitting, setSubmitting] = useState(false);
-
+  const [filter, setFilter] = useState<Filter>("all");
+  const [section, setSection] = useState<Section>("quizzes");
   const [quizzes, setQuizzes] = useState<Quiz[]>([]);
   const [games, setGames] = useState<Game[]>([]);
+  const [questions, setQuestions] = useState<QuestionItem[]>([]);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -80,7 +78,6 @@ export default function ExploreScreen() {
       data: { user },
     } = await supabase.auth.getUser();
     if (!user) return;
-    setUserId(user.id);
 
     const { data: profile } = await supabase
       .from("profiles")
@@ -94,64 +91,29 @@ export default function ExploreScreen() {
       return;
     }
 
-    setRelationshipId(profile.relationship_id);
-
-    const { data: partner } = await supabase
-      .from("profiles")
-      .select("display_name")
-      .eq("relationship_id", profile.relationship_id)
-      .neq("id", user.id)
-      .single();
-
-    if (!partner) {
-      setNoPair(true);
-      setLoading(false);
-      return;
-    }
-
-    setPartnerName(partner.display_name);
-
-    const today = new Date().toISOString().split("T")[0];
-
-    const [questionRes, quizzesRes, gamesRes] = await Promise.all([
-      supabase.rpc("get_daily_question", { p_date: today }),
-      supabase.from("quizzes").select("*").order("sort_order"),
-      supabase.from("games").select("*").order("sort_order"),
-    ]);
-
-    if (questionRes.data && questionRes.data.length > 0) {
-      const todayQuestion = questionRes.data[0];
-      setQuestion(todayQuestion);
-
-      const { data: responses } = await supabase
-        .from("question_responses")
-        .select("user_id, answer_text")
-        .eq("question_id", todayQuestion.id)
-        .eq("question_date", today)
-        .eq("relationship_id", profile.relationship_id);
-
-      const mine = responses?.find(
-        (r: QuestionResponse) => r.user_id === user.id
-      );
-      const theirs = responses?.find(
-        (r: QuestionResponse) => r.user_id !== user.id
-      );
-
-      setMyResponse(mine ?? null);
-      setPartnerResponse(theirs ?? null);
-
-      if (!mine) setQuestionState("answer");
-      else if (!theirs) setQuestionState("waiting");
-      else setQuestionState("reveal");
-    }
-
-    const { data: myQuizResponses } = await supabase
-      .from("quiz_responses")
-      .select("quiz_id")
-      .eq("user_id", user.id);
+    const [quizzesRes, gamesRes, questionsRes, quizRespRes, gameRespRes, questionRespRes] =
+      await Promise.all([
+        supabase.from("quizzes").select("*").order("sort_order"),
+        supabase.from("games").select("*").order("sort_order"),
+        supabase.from("daily_questions").select("*").order("sort_order"),
+        supabase.from("quiz_responses").select("quiz_id").eq("user_id", user.id),
+        supabase.from("game_responses").select("game_id").eq("user_id", user.id),
+        supabase
+          .from("question_responses")
+          .select("question_id")
+          .eq("user_id", user.id),
+      ]);
 
     const completedQuizIds = new Set(
-      (myQuizResponses ?? []).map((r: { quiz_id: string }) => r.quiz_id)
+      (quizRespRes.data ?? []).map((r: { quiz_id: string }) => r.quiz_id)
+    );
+    const completedGameIds = new Set(
+      (gameRespRes.data ?? []).map((r: { game_id: string }) => r.game_id)
+    );
+    const answeredQuestionIds = new Set(
+      (questionRespRes.data ?? []).map(
+        (r: { question_id: string }) => r.question_id
+      )
     );
 
     setQuizzes(
@@ -161,15 +123,6 @@ export default function ExploreScreen() {
           completed: completedQuizIds.has(q.id),
         })
       )
-    );
-
-    const { data: myGameResponses } = await supabase
-      .from("game_responses")
-      .select("game_id")
-      .eq("user_id", user.id);
-
-    const completedGameIds = new Set(
-      (myGameResponses ?? []).map((r: { game_id: string }) => r.game_id)
     );
 
     setGames(
@@ -187,37 +140,23 @@ export default function ExploreScreen() {
       )
     );
 
+    setQuestions(
+      (questionsRes.data ?? []).map(
+        (q: { id: string; category: string; question_text: string }) => ({
+          ...q,
+          answered: answeredQuestionIds.has(q.id),
+        })
+      )
+    );
+
     setLoading(false);
   }, []);
 
-  useEffect(() => {
-    loadData();
-  }, [loadData]);
-
-  async function handleSubmitQuestion() {
-    if (!answer.trim() || !question || !userId || !relationshipId) return;
-    setSubmitting(true);
-
-    const today = new Date().toISOString().split("T")[0];
-
-    const { error } = await supabase.from("question_responses").insert({
-      question_id: question.id,
-      relationship_id: relationshipId,
-      user_id: userId,
-      answer_text: answer.trim(),
-      question_date: today,
-    });
-
-    setSubmitting(false);
-
-    if (error) {
-      Alert.alert("Error", error.message);
-      return;
-    }
-
-    setMyResponse({ user_id: userId, answer_text: answer.trim() });
-    setQuestionState(partnerResponse ? "reveal" : "waiting");
-  }
+  useFocusEffect(
+    useCallback(() => {
+      loadData();
+    }, [loadData])
+  );
 
   if (loading) {
     return (
@@ -237,24 +176,38 @@ export default function ExploreScreen() {
         <Text style={styles.noPairSubtitle}>
           Connect with your partner to start exploring together.
         </Text>
-        <View style={styles.noPairActions}>
-          <Pressable
-            style={styles.noPairBtn}
-            onPress={() => router.push("/pair/create")}
-          >
-            <Text style={styles.noPairBtnText}>Invite my partner</Text>
-          </Pressable>
-          <Pressable onPress={() => router.push("/pair/join")}>
-            <Text style={styles.noPairLink}>I have a code</Text>
-          </Pressable>
-        </View>
+        <Pressable
+          style={styles.noPairBtn}
+          onPress={() => router.push("/pair/create")}
+        >
+          <Text style={styles.noPairBtnText}>Invite my partner</Text>
+        </Pressable>
       </View>
     );
   }
 
-  const categoryEmoji = question
-    ? CATEGORY_EMOJI[question.category] ?? "💡"
-    : "";
+  function applyFilter<T extends { completed?: boolean; answered?: boolean }>(
+    items: T[]
+  ): T[] {
+    if (filter === "unanswered")
+      return items.filter((i) => !(i.completed ?? i.answered));
+    if (filter === "answered")
+      return items.filter((i) => i.completed ?? i.answered);
+    return items;
+  }
+
+  const filteredQuizzes = applyFilter(quizzes);
+  const filteredGames = applyFilter(games);
+  const filteredQuestions = applyFilter(questions);
+
+  const questionsByCategory = filteredQuestions.reduce(
+    (acc, q) => {
+      if (!acc[q.category]) acc[q.category] = [];
+      acc[q.category].push(q);
+      return acc;
+    },
+    {} as Record<string, QuestionItem[]>
+  );
 
   return (
     <ScrollView
@@ -265,147 +218,142 @@ export default function ExploreScreen() {
       <TabHeader />
 
       <Text style={styles.title}>Explore</Text>
+      <Text style={styles.subtitle}>
+        Learn more about your partner in a fun way
+      </Text>
 
-      {question && (
-        <View style={styles.section}>
-          <Text style={styles.sectionLabel}>TODAY'S QUESTION</Text>
-          <View style={styles.questionCard}>
-            <Text style={styles.questionEmoji}>{categoryEmoji}</Text>
-            <Text style={styles.questionText}>{question.question_text}</Text>
+      {/* Section tabs */}
+      <View style={styles.sectionTabs}>
+        {(["quizzes", "games", "questions"] as Section[]).map((s) => (
+          <Pressable
+            key={s}
+            style={[styles.sectionTab, section === s && styles.sectionTabActive]}
+            onPress={() => setSection(s)}
+          >
+            <Text
+              style={[
+                styles.sectionTabText,
+                section === s && styles.sectionTabTextActive,
+              ]}
+            >
+              {s === "quizzes" ? "Quizzes" : s === "games" ? "Games" : "Questions"}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
 
-            {questionState === "answer" && (
-              <>
-                <TextInput
-                  style={styles.textArea}
-                  placeholder="Type your answer..."
-                  placeholderTextColor="#C4B8B4"
-                  value={answer}
-                  onChangeText={setAnswer}
-                  multiline
-                  numberOfLines={3}
-                  textAlignVertical="top"
-                />
-                <Pressable
-                  style={[
-                    styles.submitBtn,
-                    (!answer.trim() || submitting) && styles.btnDisabled,
-                  ]}
-                  onPress={handleSubmitQuestion}
-                  disabled={!answer.trim() || submitting}
-                >
-                  <Text style={styles.submitBtnText}>
-                    {submitting ? "Sending..." : "Submit"}
-                  </Text>
-                </Pressable>
-              </>
-            )}
+      {/* Filter tabs */}
+      <View style={styles.filterRow}>
+        {(["all", "unanswered", "answered"] as Filter[]).map((f) => (
+          <Pressable
+            key={f}
+            style={[styles.filterTab, filter === f && styles.filterTabActive]}
+            onPress={() => setFilter(f)}
+          >
+            <Text
+              style={[
+                styles.filterTabText,
+                filter === f && styles.filterTabTextActive,
+              ]}
+            >
+              {f === "all" ? "All" : f === "unanswered" ? "Unanswered" : "Answered"}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
 
-            {questionState === "waiting" && (
-              <View style={styles.waitingRow}>
-                <Text style={styles.waitingText}>
-                  ⏳ Waiting for {partnerName}...
-                </Text>
-                <Pressable style={styles.refreshBtn} onPress={loadData}>
-                  <Text style={styles.refreshBtnText}>Refresh</Text>
-                </Pressable>
-              </View>
-            )}
-
-            {questionState === "reveal" && (
-              <View style={styles.revealContainer}>
-                <View style={styles.revealCard}>
-                  <View style={styles.revealAccent} />
-                  <View style={styles.revealBody}>
-                    <Text style={styles.revealLabel}>YOU</Text>
-                    <Text style={styles.revealText}>
-                      {myResponse?.answer_text}
-                    </Text>
+      {/* Quizzes list */}
+      {section === "quizzes" && (
+        <View style={styles.list}>
+          {filteredQuizzes.length === 0 && (
+            <Text style={styles.emptyText}>No quizzes to show</Text>
+          )}
+          {filteredQuizzes.map((quiz) => (
+            <Pressable
+              key={quiz.id}
+              style={styles.listItem}
+              onPress={() => router.push(`/quiz/${quiz.id}`)}
+            >
+              <Text style={styles.listEmoji}>
+                {CATEGORY_EMOJI[quiz.category] ?? "📝"}
+              </Text>
+              <View style={styles.listInfo}>
+                <View style={styles.listBadgeRow}>
+                  <View style={styles.typeBadge}>
+                    <Text style={styles.typeBadgeText}>Quiz</Text>
                   </View>
                 </View>
-                <View style={styles.revealCard}>
-                  <View
-                    style={[styles.revealAccent, styles.partnerAccent]}
-                  />
-                  <View style={styles.revealBody}>
-                    <Text style={styles.revealLabel}>
-                      {partnerName.toUpperCase()}
-                    </Text>
-                    <Text style={styles.revealText}>
-                      {partnerResponse?.answer_text}
-                    </Text>
-                  </View>
-                </View>
+                <Text style={styles.listTitle}>{quiz.title}</Text>
               </View>
-            )}
-          </View>
+              {quiz.completed && (
+                <View style={styles.doneBadge}>
+                  <Text style={styles.doneBadgeText}>✓</Text>
+                </View>
+              )}
+            </Pressable>
+          ))}
         </View>
       )}
 
-      {quizzes.length > 0 && (
-        <View style={styles.section}>
-          <Text style={styles.sectionLabel}>QUIZZES</Text>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.horizontalScroll}
-          >
-            {quizzes.map((quiz) => (
-              <Pressable
-                key={quiz.id}
-                style={styles.contentCard}
-                onPress={() => router.push(`/quiz/${quiz.id}`)}
-              >
-                <View style={styles.contentCardHeader}>
-                  <Text style={styles.contentCardEmoji}>
-                    {CATEGORY_EMOJI[quiz.category] ?? "📝"}
+      {/* Games list */}
+      {section === "games" && (
+        <View style={styles.list}>
+          {filteredGames.length === 0 && (
+            <Text style={styles.emptyText}>No games to show</Text>
+          )}
+          {filteredGames.map((game) => (
+            <Pressable
+              key={game.id}
+              style={styles.listItem}
+              onPress={() => router.push(`/game/${game.id}`)}
+            >
+              <Text style={styles.listEmoji}>
+                {game.game_type === "you_or_me" ? "🤔" : "⚡"}
+              </Text>
+              <View style={styles.listInfo}>
+                <View style={styles.listBadgeRow}>
+                  <View style={styles.typeBadge}>
+                    <Text style={styles.typeBadgeText}>Game</Text>
+                  </View>
+                </View>
+                <Text style={styles.listTitle}>{game.title}</Text>
+              </View>
+              {game.completed && (
+                <View style={styles.doneBadge}>
+                  <Text style={styles.doneBadgeText}>✓</Text>
+                </View>
+              )}
+            </Pressable>
+          ))}
+        </View>
+      )}
+
+      {/* Questions by category */}
+      {section === "questions" && (
+        <View style={styles.list}>
+          {Object.keys(questionsByCategory).length === 0 && (
+            <Text style={styles.emptyText}>No questions to show</Text>
+          )}
+          {Object.entries(questionsByCategory).map(([category, qs]) => (
+            <View key={category} style={styles.categorySection}>
+              <Text style={styles.categoryLabel}>
+                {CATEGORY_EMOJI[category] ?? "💡"}{" "}
+                {CATEGORY_LABELS[category] ?? category}
+              </Text>
+              {qs.map((q) => (
+                <View key={q.id} style={styles.questionItem}>
+                  <Text style={styles.questionText} numberOfLines={2}>
+                    {q.question_text}
                   </Text>
-                  {quiz.completed && (
-                    <View style={styles.doneBadge}>
+                  {q.answered && (
+                    <View style={styles.doneBadgeSmall}>
                       <Text style={styles.doneBadgeText}>✓</Text>
                     </View>
                   )}
                 </View>
-                <Text style={styles.contentCardTitle}>{quiz.title}</Text>
-                <Text style={styles.contentCardDesc} numberOfLines={2}>
-                  {quiz.description}
-                </Text>
-              </Pressable>
-            ))}
-          </ScrollView>
-        </View>
-      )}
-
-      {games.length > 0 && (
-        <View style={styles.section}>
-          <Text style={styles.sectionLabel}>GAMES</Text>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.horizontalScroll}
-          >
-            {games.map((game) => (
-              <Pressable
-                key={game.id}
-                style={styles.contentCard}
-                onPress={() => router.push(`/game/${game.id}`)}
-              >
-                <View style={styles.contentCardHeader}>
-                  <Text style={styles.contentCardEmoji}>
-                    {game.game_type === "you_or_me" ? "🤔" : "⚡"}
-                  </Text>
-                  {game.completed && (
-                    <View style={styles.doneBadge}>
-                      <Text style={styles.doneBadgeText}>✓</Text>
-                    </View>
-                  )}
-                </View>
-                <Text style={styles.contentCardTitle}>{game.title}</Text>
-                <Text style={styles.contentCardDesc} numberOfLines={2}>
-                  {game.description}
-                </Text>
-              </Pressable>
-            ))}
-          </ScrollView>
+              ))}
+            </View>
+          ))}
         </View>
       )}
     </ScrollView>
@@ -429,168 +377,153 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: 32,
   },
-  header: {
-    alignItems: "center",
-    marginBottom: 24,
-  },
-  brand: {
-    fontSize: 12,
-    fontWeight: "600",
-    letterSpacing: 3,
-    color: "#E8927C",
-  },
   title: {
     fontSize: 34,
     fontWeight: "300",
     color: "#E8927C",
     textAlign: "center",
-    marginBottom: 28,
+    marginBottom: 4,
   },
-  section: {
-    marginBottom: 28,
-  },
-  sectionLabel: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: "#B0A8A4",
-    letterSpacing: 1,
-    marginBottom: 12,
-  },
-  questionCard: {
-    backgroundColor: "#fff",
-    borderRadius: 20,
-    padding: 20,
-  },
-  questionEmoji: {
-    fontSize: 28,
-    marginBottom: 12,
-  },
-  questionText: {
-    fontSize: 18,
-    fontWeight: "300",
-    color: "#333",
-    lineHeight: 26,
-    marginBottom: 16,
-  },
-  textArea: {
-    backgroundColor: "#FFF5F3",
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    fontSize: 15,
-    minHeight: 80,
-    color: "#333",
-    marginBottom: 12,
-  },
-  submitBtn: {
-    backgroundColor: "#C9ADA1",
-    paddingVertical: 14,
-    borderRadius: 24,
-    alignItems: "center",
-  },
-  btnDisabled: {
-    opacity: 0.4,
-  },
-  submitBtnText: {
-    color: "#fff",
-    fontSize: 16,
-    fontWeight: "600",
-  },
-  waitingRow: {
-    alignItems: "center",
-    gap: 12,
-    paddingTop: 4,
-  },
-  waitingText: {
-    fontSize: 15,
-    color: "#888",
-  },
-  refreshBtn: {
-    paddingVertical: 8,
-    paddingHorizontal: 20,
-    borderRadius: 20,
-    borderWidth: 1.5,
-    borderColor: "#E8927C",
-  },
-  refreshBtnText: {
-    color: "#E8927C",
+  subtitle: {
     fontSize: 14,
-    fontWeight: "600",
+    color: "#B0A8A4",
+    textAlign: "center",
+    marginBottom: 24,
   },
-  revealContainer: {
-    gap: 10,
-  },
-  revealCard: {
+  sectionTabs: {
     flexDirection: "row",
-    backgroundColor: "#FFF5F3",
+    backgroundColor: "#fff",
     borderRadius: 12,
-    overflow: "hidden",
+    padding: 4,
+    marginBottom: 12,
   },
-  revealAccent: {
-    width: 4,
+  sectionTab: {
+    flex: 1,
+    paddingVertical: 10,
+    borderRadius: 10,
+    alignItems: "center",
+  },
+  sectionTabActive: {
     backgroundColor: "#E8927C",
   },
-  partnerAccent: {
-    backgroundColor: "#4CAF50",
+  sectionTabText: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: "#888",
   },
-  revealBody: {
+  sectionTabTextActive: {
+    color: "#fff",
+  },
+  filterRow: {
+    flexDirection: "row",
+    gap: 8,
+    marginBottom: 20,
+  },
+  filterTab: {
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    borderRadius: 20,
+    backgroundColor: "#fff",
+  },
+  filterTabActive: {
+    backgroundColor: "#333",
+  },
+  filterTabText: {
+    fontSize: 13,
+    fontWeight: "500",
+    color: "#888",
+  },
+  filterTabTextActive: {
+    color: "#fff",
+  },
+  list: {
+    gap: 0,
+  },
+  listItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#fff",
+    borderRadius: 16,
+    padding: 16,
+    marginBottom: 8,
+  },
+  listEmoji: {
+    fontSize: 28,
+    marginRight: 14,
+  },
+  listInfo: {
     flex: 1,
-    padding: 14,
   },
-  revealLabel: {
+  listBadgeRow: {
+    flexDirection: "row",
+    marginBottom: 4,
+  },
+  typeBadge: {
+    backgroundColor: "#F0E8E5",
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 6,
+  },
+  typeBadgeText: {
     fontSize: 11,
     fontWeight: "600",
     color: "#B0A8A4",
-    letterSpacing: 1,
-    marginBottom: 4,
   },
-  revealText: {
-    fontSize: 15,
+  listTitle: {
+    fontSize: 16,
+    fontWeight: "600",
     color: "#333",
-    lineHeight: 22,
-  },
-  horizontalScroll: {
-    gap: 12,
-    paddingRight: 4,
-  },
-  contentCard: {
-    backgroundColor: "#fff",
-    borderRadius: 20,
-    padding: 18,
-    width: 180,
-  },
-  contentCardHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 12,
-  },
-  contentCardEmoji: {
-    fontSize: 28,
   },
   doneBadge: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
     backgroundColor: "#4CAF50",
     alignItems: "center",
     justifyContent: "center",
+  },
+  doneBadgeSmall: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: "#4CAF50",
+    alignItems: "center",
+    justifyContent: "center",
+    marginLeft: 8,
   },
   doneBadgeText: {
     color: "#fff",
     fontSize: 14,
     fontWeight: "700",
   },
-  contentCardTitle: {
-    fontSize: 16,
-    fontWeight: "600",
-    color: "#333",
-    marginBottom: 4,
+  emptyText: {
+    textAlign: "center",
+    color: "#B0A8A4",
+    fontSize: 15,
+    paddingVertical: 32,
   },
-  contentCardDesc: {
-    fontSize: 13,
-    color: "#888",
-    lineHeight: 18,
+  categorySection: {
+    marginBottom: 20,
+  },
+  categoryLabel: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: "#E8927C",
+    marginBottom: 8,
+  },
+  questionItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#fff",
+    borderRadius: 12,
+    padding: 14,
+    marginBottom: 6,
+  },
+  questionText: {
+    flex: 1,
+    fontSize: 15,
+    color: "#333",
+    lineHeight: 22,
   },
   noPairCircle: {
     width: 96,
@@ -615,26 +548,18 @@ const styles = StyleSheet.create({
     color: "#888",
     textAlign: "center",
     lineHeight: 22,
-  },
-  noPairActions: {
-    marginTop: 28,
-    gap: 14,
-    width: "100%",
+    marginBottom: 28,
   },
   noPairBtn: {
     backgroundColor: "#E8927C",
     paddingVertical: 16,
     borderRadius: 12,
     alignItems: "center",
+    width: "100%",
   },
   noPairBtnText: {
     color: "#fff",
     fontSize: 17,
     fontWeight: "600",
-  },
-  noPairLink: {
-    color: "#999",
-    fontSize: 15,
-    textAlign: "center",
   },
 });

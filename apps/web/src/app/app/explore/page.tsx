@@ -4,16 +4,8 @@ import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import { createSupabaseBrowserClient } from "@/lib/supabase";
 
-interface DailyQuestion {
-  id: string;
-  category: string;
-  question_text: string;
-}
-
-interface QuestionResponse {
-  user_id: string;
-  answer_text: string;
-}
+type Filter = "all" | "unanswered" | "answered";
+type Section = "quizzes" | "games" | "questions";
 
 interface Quiz {
   id: string;
@@ -32,7 +24,12 @@ interface Game {
   completed: boolean;
 }
 
-type QuestionState = "answer" | "waiting" | "reveal";
+interface QuestionItem {
+  id: string;
+  category: string;
+  question_text: string;
+  answered: boolean;
+}
 
 const CATEGORY_EMOJI: Record<string, string> = {
   gratitude: "\u{1F64F}",
@@ -46,24 +43,27 @@ const CATEGORY_EMOJI: Record<string, string> = {
   growth: "\u{1F331}",
 };
 
+const CATEGORY_LABELS: Record<string, string> = {
+  gratitude: "Gratitud",
+  communication: "Comunicación",
+  conflict: "Conflicto",
+  love_languages: "Lenguajes del amor",
+  future: "Futuro",
+  fun: "Diversión",
+  intimacy: "Intimidad",
+  connection: "Conexión",
+  growth: "Crecimiento",
+};
+
 export default function ExplorePage() {
   const supabase = createSupabaseBrowserClient();
 
   const [loading, setLoading] = useState(true);
-  const [noPair, setNoPair] = useState(false);
-  const [userId, setUserId] = useState<string | null>(null);
-  const [relationshipId, setRelationshipId] = useState<string | null>(null);
-  const [partnerName, setPartnerName] = useState("Your partner");
-
-  const [question, setQuestion] = useState<DailyQuestion | null>(null);
-  const [questionState, setQuestionState] = useState<QuestionState>("answer");
-  const [answer, setAnswer] = useState("");
-  const [myResponse, setMyResponse] = useState<QuestionResponse | null>(null);
-  const [partnerResponse, setPartnerResponse] = useState<QuestionResponse | null>(null);
-  const [submitting, setSubmitting] = useState(false);
-
+  const [filter, setFilter] = useState<Filter>("all");
+  const [section, setSection] = useState<Section>("quizzes");
   const [quizzes, setQuizzes] = useState<Quiz[]>([]);
   const [games, setGames] = useState<Game[]>([]);
+  const [questions, setQuestions] = useState<QuestionItem[]>([]);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -72,78 +72,25 @@ export default function ExplorePage() {
       data: { user },
     } = await supabase.auth.getUser();
     if (!user) return;
-    setUserId(user.id);
 
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("relationship_id")
-      .eq("id", user.id)
-      .single();
-
-    if (!profile?.relationship_id) {
-      setNoPair(true);
-      setLoading(false);
-      return;
-    }
-
-    setRelationshipId(profile.relationship_id);
-
-    const { data: partner } = await supabase
-      .from("profiles")
-      .select("display_name")
-      .eq("relationship_id", profile.relationship_id)
-      .neq("id", user.id)
-      .single();
-
-    if (!partner) {
-      setNoPair(true);
-      setLoading(false);
-      return;
-    }
-
-    setPartnerName(partner.display_name);
-
-    const today = new Date().toLocaleDateString("en-CA");
-
-    const [questionRes, quizzesRes, gamesRes] = await Promise.all([
-      supabase.rpc("get_daily_question", { p_date: today }),
-      supabase.from("quizzes").select("*").order("sort_order"),
-      supabase.from("games").select("*").order("sort_order"),
-    ]);
-
-    if (questionRes.data && questionRes.data.length > 0) {
-      const todayQuestion = questionRes.data[0];
-      setQuestion(todayQuestion);
-
-      const { data: responses } = await supabase
-        .from("question_responses")
-        .select("user_id, answer_text")
-        .eq("question_id", todayQuestion.id)
-        .eq("question_date", today)
-        .eq("relationship_id", profile.relationship_id);
-
-      const mine = responses?.find(
-        (r: QuestionResponse) => r.user_id === user.id
-      );
-      const theirs = responses?.find(
-        (r: QuestionResponse) => r.user_id !== user.id
-      );
-
-      setMyResponse(mine ?? null);
-      setPartnerResponse(theirs ?? null);
-
-      if (!mine) setQuestionState("answer");
-      else if (!theirs) setQuestionState("waiting");
-      else setQuestionState("reveal");
-    }
-
-    const { data: myQuizResponses } = await supabase
-      .from("quiz_responses")
-      .select("quiz_id")
-      .eq("user_id", user.id);
+    const [quizzesRes, gamesRes, questionsRes, quizRespRes, gameRespRes, questionRespRes] =
+      await Promise.all([
+        supabase.from("quizzes").select("*").order("sort_order"),
+        supabase.from("games").select("*").order("sort_order"),
+        supabase.from("daily_questions").select("*").order("sort_order"),
+        supabase.from("quiz_responses").select("quiz_id").eq("user_id", user.id),
+        supabase.from("game_responses").select("game_id").eq("user_id", user.id),
+        supabase.from("question_responses").select("question_id").eq("user_id", user.id),
+      ]);
 
     const completedQuizIds = new Set(
-      (myQuizResponses ?? []).map((r: { quiz_id: string }) => r.quiz_id)
+      (quizRespRes.data ?? []).map((r: { quiz_id: string }) => r.quiz_id)
+    );
+    const completedGameIds = new Set(
+      (gameRespRes.data ?? []).map((r: { game_id: string }) => r.game_id)
+    );
+    const answeredQuestionIds = new Set(
+      (questionRespRes.data ?? []).map((r: { question_id: string }) => r.question_id)
     );
 
     setQuizzes(
@@ -153,15 +100,6 @@ export default function ExplorePage() {
           completed: completedQuizIds.has(q.id),
         })
       )
-    );
-
-    const { data: myGameResponses } = await supabase
-      .from("game_responses")
-      .select("game_id")
-      .eq("user_id", user.id);
-
-    const completedGameIds = new Set(
-      (myGameResponses ?? []).map((r: { game_id: string }) => r.game_id)
     );
 
     setGames(
@@ -179,34 +117,21 @@ export default function ExplorePage() {
       )
     );
 
+    setQuestions(
+      (questionsRes.data ?? []).map(
+        (q: { id: string; category: string; question_text: string }) => ({
+          ...q,
+          answered: answeredQuestionIds.has(q.id),
+        })
+      )
+    );
+
     setLoading(false);
   }, []);
 
   useEffect(() => {
     loadData();
   }, [loadData]);
-
-  async function handleSubmitQuestion() {
-    if (!answer.trim() || !question || !userId || !relationshipId) return;
-    setSubmitting(true);
-
-    const today = new Date().toLocaleDateString("en-CA");
-
-    const { error } = await supabase.from("question_responses").insert({
-      question_id: question.id,
-      relationship_id: relationshipId,
-      user_id: userId,
-      answer_text: answer.trim(),
-      question_date: today,
-    });
-
-    setSubmitting(false);
-
-    if (error) return;
-
-    setMyResponse({ user_id: userId, answer_text: answer.trim() });
-    setQuestionState(partnerResponse ? "reveal" : "waiting");
-  }
 
   if (loading) {
     return (
@@ -216,169 +141,165 @@ export default function ExplorePage() {
     );
   }
 
-  if (noPair) {
-    return (
-      <div className="flex flex-col items-center justify-center py-24">
-        <div className="w-24 h-24 rounded-full bg-card flex items-center justify-center mb-5">
-          <span className="text-5xl">{"\u{1F491}"}</span>
-        </div>
-        <h2 className="font-serif text-2xl text-primary font-light mb-2">
-          Pair up first
-        </h2>
-        <p className="text-muted text-center mb-7">
-          Connect with your partner to start exploring together.
-        </p>
-        <Link
-          href="/app/pair"
-          className="bg-primary text-white px-8 py-3 rounded-xl font-semibold hover:bg-primary-dark transition-colors"
-        >
-          Invite my partner
-        </Link>
-      </div>
-    );
+  function applyFilter<T extends { completed?: boolean; answered?: boolean }>(
+    items: T[]
+  ): T[] {
+    if (filter === "unanswered")
+      return items.filter((i) => !(i.completed ?? i.answered));
+    if (filter === "answered")
+      return items.filter((i) => i.completed ?? i.answered);
+    return items;
   }
 
-  const categoryEmoji = question
-    ? CATEGORY_EMOJI[question.category] ?? "\u{1F4A1}"
-    : "";
+  const filteredQuizzes = applyFilter(quizzes);
+  const filteredGames = applyFilter(games);
+  const filteredQuestions = applyFilter(questions);
+
+  const questionsByCategory = filteredQuestions.reduce(
+    (acc, q) => {
+      if (!acc[q.category]) acc[q.category] = [];
+      acc[q.category].push(q);
+      return acc;
+    },
+    {} as Record<string, QuestionItem[]>
+  );
 
   return (
     <div>
-      <h1 className="font-serif text-3xl text-primary font-light text-center mb-6">
-        Explore
+      <h1 className="font-serif text-3xl text-primary font-light text-center mb-1">
+        Explorar
       </h1>
+      <p className="text-sm text-light text-center mb-6">
+        Conoce mejor a tu pareja de forma divertida
+      </p>
 
-      {question && (
-        <div className="mb-8">
-          <p className="text-xs font-semibold text-light uppercase tracking-wider mb-3">
-            Today&apos;s Question
-          </p>
-          <div className="bg-card rounded-2xl p-5">
-            <span className="text-3xl block mb-3">{categoryEmoji}</span>
-            <p className="text-lg font-light text-text leading-relaxed mb-5">
-              {question.question_text}
-            </p>
+      {/* Section tabs */}
+      <div className="flex bg-card rounded-xl p-1 mb-3">
+        {(["quizzes", "games", "questions"] as Section[]).map((s) => (
+          <button
+            key={s}
+            onClick={() => setSection(s)}
+            className={`flex-1 py-2.5 rounded-lg text-sm font-semibold transition-colors ${
+              section === s
+                ? "bg-primary text-white"
+                : "text-muted hover:text-text"
+            }`}
+          >
+            {s === "quizzes" ? "Quizzes" : s === "games" ? "Juegos" : "Preguntas"}
+          </button>
+        ))}
+      </div>
 
-            {questionState === "answer" && (
-              <>
-                <textarea
-                  placeholder="Type your answer..."
-                  value={answer}
-                  onChange={(e) => setAnswer(e.target.value)}
-                  rows={3}
-                  className="w-full px-4 py-3 rounded-xl border border-border bg-bg text-text placeholder:text-light resize-none focus:outline-none focus:border-primary transition-colors mb-3"
-                />
-                <button
-                  onClick={handleSubmitQuestion}
-                  disabled={!answer.trim() || submitting}
-                  className="w-full bg-button text-white py-3.5 rounded-full font-semibold hover:opacity-90 transition-opacity disabled:opacity-40"
-                >
-                  {submitting ? "Sending..." : "Submit"}
-                </button>
-              </>
-            )}
+      {/* Filter tabs */}
+      <div className="flex gap-2 mb-5">
+        {(["all", "unanswered", "answered"] as Filter[]).map((f) => (
+          <button
+            key={f}
+            onClick={() => setFilter(f)}
+            className={`px-4 py-2 rounded-full text-sm font-medium transition-colors ${
+              filter === f
+                ? "bg-text text-white"
+                : "bg-card text-muted hover:text-text"
+            }`}
+          >
+            {f === "all" ? "Todos" : f === "unanswered" ? "Pendientes" : "Hechos"}
+          </button>
+        ))}
+      </div>
 
-            {questionState === "waiting" && (
-              <div className="text-center space-y-3">
-                <p className="text-muted">
-                  {"\u23F3"} Waiting for {partnerName}...
-                </p>
-                <button
-                  onClick={loadData}
-                  className="border border-primary text-primary px-6 py-2 rounded-full text-sm font-semibold hover:bg-primary/5 transition-colors"
-                >
-                  Refresh
-                </button>
+      {/* Quizzes list */}
+      {section === "quizzes" && (
+        <div className="space-y-2">
+          {filteredQuizzes.length === 0 && (
+            <p className="text-center text-light py-8">No hay quizzes</p>
+          )}
+          {filteredQuizzes.map((quiz) => (
+            <Link
+              key={quiz.id}
+              href={`/app/quiz/${quiz.id}`}
+              className="flex items-center bg-card rounded-2xl p-4 hover:shadow-md transition-shadow"
+            >
+              <span className="text-3xl mr-4">
+                {CATEGORY_EMOJI[quiz.category] ?? "\u{1F4DD}"}
+              </span>
+              <div className="flex-1">
+                <span className="inline-block text-[11px] font-semibold text-light bg-bg px-2 py-0.5 rounded mb-1">
+                  Quiz
+                </span>
+                <p className="font-semibold text-text">{quiz.title}</p>
               </div>
-            )}
-
-            {questionState === "reveal" && (
-              <div className="space-y-3">
-                <div className="flex rounded-xl overflow-hidden bg-bg">
-                  <div className="w-1 bg-primary shrink-0" />
-                  <div className="p-4 flex-1">
-                    <p className="text-[11px] font-semibold text-light uppercase tracking-wider mb-1">
-                      You
-                    </p>
-                    <p className="text-sm text-text leading-relaxed">
-                      {myResponse?.answer_text}
-                    </p>
-                  </div>
-                </div>
-                <div className="flex rounded-xl overflow-hidden bg-bg">
-                  <div className="w-1 bg-accent-green shrink-0" />
-                  <div className="p-4 flex-1">
-                    <p className="text-[11px] font-semibold text-light uppercase tracking-wider mb-1">
-                      {partnerName.toUpperCase()}
-                    </p>
-                    <p className="text-sm text-text leading-relaxed">
-                      {partnerResponse?.answer_text}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
+              {quiz.completed && (
+                <span className="w-7 h-7 rounded-full bg-accent-green flex items-center justify-center text-white text-sm font-bold">
+                  {"\u2713"}
+                </span>
+              )}
+            </Link>
+          ))}
         </div>
       )}
 
-      {quizzes.length > 0 && (
-        <div className="mb-8">
-          <p className="text-xs font-semibold text-light uppercase tracking-wider mb-3">
-            Quizzes
-          </p>
-          <div className="flex gap-3 overflow-x-auto pb-2 -mx-1 px-1">
-            {quizzes.map((quiz) => (
-              <Link
-                key={quiz.id}
-                href={`/app/quiz/${quiz.id}`}
-                className="bg-card rounded-2xl p-5 w-44 shrink-0 hover:shadow-md transition-shadow"
-              >
-                <div className="flex items-center justify-between mb-3">
-                  <span className="text-3xl">
-                    {CATEGORY_EMOJI[quiz.category] ?? "\u{1F4DD}"}
-                  </span>
-                  {quiz.completed && (
-                    <span className="w-6 h-6 rounded-full bg-accent-green flex items-center justify-center text-white text-xs font-bold">
-                      {"\u2713"}
-                    </span>
-                  )}
-                </div>
-                <p className="text-sm font-semibold text-text mb-1">{quiz.title}</p>
-                <p className="text-xs text-muted line-clamp-2">{quiz.description}</p>
-              </Link>
-            ))}
-          </div>
+      {/* Games list */}
+      {section === "games" && (
+        <div className="space-y-2">
+          {filteredGames.length === 0 && (
+            <p className="text-center text-light py-8">No hay juegos</p>
+          )}
+          {filteredGames.map((game) => (
+            <Link
+              key={game.id}
+              href={`/app/game/${game.id}`}
+              className="flex items-center bg-card rounded-2xl p-4 hover:shadow-md transition-shadow"
+            >
+              <span className="text-3xl mr-4">
+                {game.game_type === "you_or_me" ? "\u{1F914}" : "\u26A1"}
+              </span>
+              <div className="flex-1">
+                <span className="inline-block text-[11px] font-semibold text-light bg-bg px-2 py-0.5 rounded mb-1">
+                  Juego
+                </span>
+                <p className="font-semibold text-text">{game.title}</p>
+              </div>
+              {game.completed && (
+                <span className="w-7 h-7 rounded-full bg-accent-green flex items-center justify-center text-white text-sm font-bold">
+                  {"\u2713"}
+                </span>
+              )}
+            </Link>
+          ))}
         </div>
       )}
 
-      {games.length > 0 && (
-        <div className="mb-8">
-          <p className="text-xs font-semibold text-light uppercase tracking-wider mb-3">
-            Games
-          </p>
-          <div className="flex gap-3 overflow-x-auto pb-2 -mx-1 px-1">
-            {games.map((game) => (
-              <Link
-                key={game.id}
-                href={`/app/game/${game.id}`}
-                className="bg-card rounded-2xl p-5 w-44 shrink-0 hover:shadow-md transition-shadow"
-              >
-                <div className="flex items-center justify-between mb-3">
-                  <span className="text-3xl">
-                    {game.game_type === "you_or_me" ? "\u{1F914}" : "\u26A1"}
-                  </span>
-                  {game.completed && (
-                    <span className="w-6 h-6 rounded-full bg-accent-green flex items-center justify-center text-white text-xs font-bold">
-                      {"\u2713"}
-                    </span>
-                  )}
-                </div>
-                <p className="text-sm font-semibold text-text mb-1">{game.title}</p>
-                <p className="text-xs text-muted line-clamp-2">{game.description}</p>
-              </Link>
-            ))}
-          </div>
+      {/* Questions by category */}
+      {section === "questions" && (
+        <div className="space-y-6">
+          {Object.keys(questionsByCategory).length === 0 && (
+            <p className="text-center text-light py-8">No hay preguntas</p>
+          )}
+          {Object.entries(questionsByCategory).map(([category, qs]) => (
+            <div key={category}>
+              <p className="text-sm font-semibold text-primary mb-2">
+                {CATEGORY_EMOJI[category] ?? "\u{1F4A1}"}{" "}
+                {CATEGORY_LABELS[category] ?? category}
+              </p>
+              <div className="space-y-1.5">
+                {qs.map((q) => (
+                  <div
+                    key={q.id}
+                    className="flex items-center bg-card rounded-xl p-3.5"
+                  >
+                    <p className="flex-1 text-sm text-text leading-relaxed">
+                      {q.question_text}
+                    </p>
+                    {q.answered && (
+                      <span className="w-6 h-6 rounded-full bg-accent-green flex items-center justify-center text-white text-xs font-bold ml-2 shrink-0">
+                        {"\u2713"}
+                      </span>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
         </div>
       )}
     </div>

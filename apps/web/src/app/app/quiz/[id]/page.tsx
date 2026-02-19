@@ -6,11 +6,11 @@ import Link from "next/link";
 import { createSupabaseBrowserClient } from "@/lib/supabase";
 
 const LIKERT_LABELS = [
-  "Strongly disagree",
-  "Disagree",
+  "Muy en desacuerdo",
+  "En desacuerdo",
   "Neutral",
-  "Agree",
-  "Strongly agree",
+  "De acuerdo",
+  "Muy de acuerdo",
 ];
 
 interface Quiz {
@@ -181,7 +181,7 @@ export default function QuizPage() {
           href="/app/explore"
           className="self-start text-muted mb-8 hover:text-text transition-colors text-sm"
         >
-          &larr; Back
+          &larr; Volver
         </Link>
         <span className="text-6xl mb-6">{"\u{1F4DD}"}</span>
         <h1 className="font-serif text-3xl text-primary font-light mb-3 text-center">
@@ -191,13 +191,13 @@ export default function QuizPage() {
           {quiz.description}
         </p>
         <p className="text-sm text-muted mb-10">
-          {items.length} question{items.length !== 1 ? "s" : ""}
+          {items.length} pregunta{items.length !== 1 ? "s" : ""}
         </p>
         <button
           onClick={() => setScreen("question")}
           className="w-full max-w-sm bg-button text-white py-4 rounded-full text-lg font-semibold hover:opacity-90 transition-opacity"
         >
-          Start Quiz
+          Empezar quiz
         </button>
       </div>
     );
@@ -210,12 +210,12 @@ export default function QuizPage() {
     const progress = ((currentIndex + 1) / items.length) * 100;
 
     return (
-      <div className="flex flex-col min-h-[70vh]">
+      <div className="flex flex-col min-h-[60dvh]">
         <Link
           href="/app/explore"
           className="self-start text-muted mb-6 hover:text-text transition-colors text-sm"
         >
-          &larr; Back
+          &larr; Volver
         </Link>
 
         <div className="w-full h-2 bg-border rounded-full mb-2 overflow-hidden">
@@ -273,10 +273,10 @@ export default function QuizPage() {
             className="w-full bg-button text-white py-4 rounded-full text-lg font-semibold hover:opacity-90 transition-opacity disabled:opacity-40"
           >
             {screen === "submitting"
-              ? "Submitting..."
+              ? "Enviando..."
               : isLast
-                ? "Submit"
-                : "Next"}
+                ? "Enviar"
+                : "Siguiente"}
           </button>
         </div>
       </div>
@@ -290,20 +290,20 @@ export default function QuizPage() {
           href="/app/explore"
           className="self-start text-muted mb-8 hover:text-text transition-colors text-sm"
         >
-          &larr; Back
+          &larr; Volver
         </Link>
         <span className="text-6xl mb-6">{"\u23F3"}</span>
         <h1 className="font-serif text-3xl text-primary font-light mb-3">
-          Quiz submitted!
+          ¡Quiz enviado!
         </h1>
         <p className="text-muted text-center max-w-sm mb-10">
-          Waiting for your partner to complete the quiz.
+          Esperando a que tu pareja complete el quiz.
         </p>
         <button
           onClick={checkAgain}
           className="border-2 border-border text-text px-8 py-3 rounded-full font-semibold hover:border-primary/40 transition-colors"
         >
-          Check again
+          Comprobar
         </button>
       </div>
     );
@@ -316,12 +316,12 @@ export default function QuizPage() {
           href="/app/explore"
           className="text-muted mb-8 inline-block hover:text-text transition-colors text-sm"
         >
-          &larr; Back
+          &larr; Volver
         </Link>
         <h1 className="font-serif text-3xl text-primary font-light mb-2 text-center">
           {quiz.title}
         </h1>
-        <p className="text-muted text-center mb-8">Results</p>
+        <p className="text-muted text-center mb-8">Resultados</p>
 
         <div className="space-y-4">
           {items.map((item) => {
@@ -343,13 +343,13 @@ export default function QuizPage() {
                         : "bg-primary/15 text-primary"
                     }`}
                   >
-                    {aligned ? "Aligned" : "Room to grow"}
+                    {aligned ? "Alineados" : "Margen de mejora"}
                   </span>
                 </div>
 
                 <div className="space-y-2">
                   <div className="flex items-center gap-3">
-                    <span className="text-xs text-muted w-10">You</span>
+                    <span className="text-xs text-muted w-10">Tú</span>
                     <div className="flex-1 h-3 bg-border/50 rounded-full overflow-hidden">
                       <div
                         className="h-full bg-primary rounded-full transition-all"
@@ -361,7 +361,7 @@ export default function QuizPage() {
                     </span>
                   </div>
                   <div className="flex items-center gap-3">
-                    <span className="text-xs text-muted w-10">Partner</span>
+                    <span className="text-xs text-muted w-10">Pareja</span>
                     <div className="flex-1 h-3 bg-border/50 rounded-full overflow-hidden">
                       <div
                         className="h-full bg-accent-green rounded-full transition-all"

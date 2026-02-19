@@ -1,25 +1,25 @@
 # Galia - Project Guide
 
 ## What is Galia?
-Coach digital de parejas. MVP: Pulse (check-in emocional diario), Explore (preguntas diarias), Insights (analytics).
+Coach digital de parejas. Funcionalidades: Pulse (check-in emocional diario), Explore (preguntas, quizzes, juegos), Insights (analytics semanal), Home (ruta diaria).
 
 ## Tech Stack
 - **Monorepo:** Turborepo + pnpm workspaces
 - **Mobile:** Expo SDK 54 + Expo Router (React Native)
-- **Web:** Next.js 15 (App Router) + Tailwind CSS
+- **Web:** Next.js 15 (App Router) + Tailwind CSS v4
 - **Backend:** Supabase (Postgres + Auth + RLS + Realtime)
 - **Language:** TypeScript (strict)
 
 ## Project Structure
 ```
 galia/
-├── apps/mobile/       # Expo app (iOS/Android/Web)
-├── apps/web/          # Next.js marketing site
-├── packages/shared/   # Types, constants, validation
+├── apps/mobile/       # Expo app (iOS/Android)
+├── apps/web/          # Next.js (landing + app funcional)
+│   └── src/app/app/   # Rutas protegidas: home, pulse, explore, question, insights, pair, game/[id], quiz/[id]
+├── packages/shared/   # Types, constants
 ├── packages/supabase/ # Supabase client factory
-├── packages/eslint-config/
 ├── packages/typescript-config/
-└── supabase/migrations/  # SQL migrations (run manually in Supabase SQL Editor)
+└── supabase/migrations/  # SQL migrations 001-008
 ```
 
 ## Key Patterns
@@ -34,8 +34,8 @@ Root layout checks: no session → (auth), session + !onboarding_completed → (
 
 ### Database
 - RLS on all tables. `user_relationship_id()` helper scopes couple data.
-- Migrations numbered: 001_profiles_and_relationships, 002_add_onboarding_data, 003_pulse
-- RPCs: `create_relationship`, `join_relationship` (SECURITY DEFINER)
+- Migrations: 001_profiles, 002_onboarding, 003_pulse, 004_explore, 005_quizzes_and_games, 006_waitlist, 007_fixes, 008_daily_rotation
+- RPCs: `create_relationship`, `join_relationship`, `get_daily_question`, `get_daily_quiz`, `get_daily_game` (SECURITY DEFINER)
 
 ### Supabase Client
 - Mobile: `apps/mobile/lib/supabase.ts` with expo-secure-store adapter

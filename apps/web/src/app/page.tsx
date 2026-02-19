@@ -38,18 +38,20 @@ function Hero() {
               Conversaciones con sentido en 5 minutos al día. Preguntas, juegos
               e insights personalizados para vuestra relación, con Galia.
             </p>
-            <Link
-              href="/signup"
-              className="animate-hero-enter delay-300 inline-block text-lg font-semibold text-white bg-text px-8 py-4 rounded-full hover:bg-primary transition-colors duration-300"
-            >
-              Empieza gratis
-            </Link>
-            <a
-              href="#como-funciona"
-              className="animate-hero-enter delay-400 inline-block text-sm text-muted hover:text-primary transition-colors duration-300 mt-4"
-            >
-              Cómo funciona ↓
-            </a>
+            <div className="flex flex-col items-start gap-4">
+              <Link
+                href="/signup"
+                className="animate-hero-enter delay-300 inline-block text-lg font-semibold text-white bg-text px-8 py-4 rounded-full hover:bg-primary transition-colors duration-300"
+              >
+                Empieza gratis
+              </Link>
+              <a
+                href="#como-funciona"
+                className="animate-hero-enter delay-400 text-sm text-muted hover:text-primary transition-colors duration-300"
+              >
+                Cómo funciona ↓
+              </a>
+            </div>
           </div>
 
           <div className="animate-hero-enter delay-500 hidden lg:block relative">
@@ -151,7 +153,7 @@ function Benefits() {
           {BENEFITS.map((b, i) => (
             <div
               key={b.title}
-              className={`reveal reveal-delay-${i + 1} bg-card rounded-3xl p-7 border border-border/40 hover:border-primary/30 hover:shadow-xl hover:shadow-primary/5 transition-all duration-500 hover:-translate-y-1`}
+              className={`reveal reveal-delay-${i + 1} bg-card rounded-3xl p-7 border border-border/40 sm:hover:border-primary/30 sm:hover:shadow-xl sm:hover:shadow-primary/5 transition-all duration-500 sm:hover:-translate-y-1`}
             >
               <span className="inline-block text-3xl mb-5">{b.icon}</span>
               <h3 className="font-serif text-lg text-text mb-3">{b.title}</h3>
@@ -233,7 +235,7 @@ function Features() {
           {FEATURES.map((f, i) => (
             <div
               key={f.title}
-              className={`reveal reveal-delay-${i + 1} group bg-card rounded-3xl p-8 border border-border/40 hover:border-primary/30 hover:shadow-xl hover:shadow-primary/5 transition-all duration-500 hover:-translate-y-1`}
+              className={`reveal reveal-delay-${i + 1} group bg-card rounded-3xl p-8 border border-border/40 sm:hover:border-primary/30 sm:hover:shadow-xl sm:hover:shadow-primary/5 transition-all duration-500 sm:hover:-translate-y-1`}
             >
               <span
                 className={`inline-block text-xs font-bold px-3 py-1.5 rounded-full mb-6 ${f.accent}`}
@@ -372,7 +374,7 @@ function FAQ() {
 function FinalCTA() {
   return (
     <RevealSection
-      className="py-36 px-6 sm:px-10 mesh-soft relative"
+      className="py-36 px-6 sm:px-10 mesh-soft relative overflow-hidden"
       id="descargar"
     >
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-primary/6 rounded-full blur-[100px] pointer-events-none" />
@@ -426,7 +428,7 @@ function Footer() {
 
 export default function Home() {
   return (
-    <main className="grain">
+    <main className="grain overflow-x-hidden">
       <Navbar />
       <Hero />
       <Benefits />

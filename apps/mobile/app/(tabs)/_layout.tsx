@@ -20,9 +20,9 @@ export default function TabLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: "Pulse",
+          title: "Home",
           tabBarIcon: ({ color }) => (
-            <TabBarIcon name="heartbeat" color={color} />
+            <TabBarIcon name="home" color={color} />
           ),
         }}
       />

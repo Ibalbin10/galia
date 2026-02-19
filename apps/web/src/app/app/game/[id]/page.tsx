@@ -48,7 +48,7 @@ export default function GamePage() {
   const [partnerResponse, setPartnerResponse] = useState<GameResponse | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
   const [relationshipId, setRelationshipId] = useState<string | null>(null);
-  const [partnerName, setPartnerName] = useState("Partner");
+  const [partnerName, setPartnerName] = useState("Pareja");
   const [selectedOption, setSelectedOption] = useState<number | null>(null);
 
   const loadGame = useCallback(async () => {
@@ -186,9 +186,9 @@ export default function GamePage() {
   if (!game) {
     return (
       <div className="flex flex-col items-center justify-center py-24">
-        <p className="text-muted mb-4">Game not found</p>
+        <p className="text-muted mb-4">Juego no encontrado</p>
         <Link href="/app/explore" className="text-primary text-sm underline">
-          Back to explore
+          Volver a explorar
         </Link>
       </div>
     );
@@ -199,14 +199,14 @@ export default function GamePage() {
     const steps =
       game.game_type === "you_or_me"
         ? [
-            "Answer each question about yourself",
-            "Guess what your partner answered",
-            "See how well you know each other",
+            "Responde cada pregunta sobre ti",
+            "Adivina qué respondió tu pareja",
+            "Descubre cuánto os conocéis",
           ]
         : [
-            "Answer each question honestly",
-            "Guess your partner's answers",
-            "Compare and discover surprises",
+            "Responde cada pregunta con honestidad",
+            "Adivina las respuestas de tu pareja",
+            "Comparad y descubrid sorpresas",
           ];
 
     return (
@@ -215,7 +215,7 @@ export default function GamePage() {
           href="/app/explore"
           className="self-start text-muted mb-8 hover:text-text transition-colors text-sm"
         >
-          &larr; Back
+          &larr; Volver
         </Link>
         <span className="text-6xl mb-6">{emoji}</span>
         <h1 className="font-serif text-3xl text-primary font-light mb-3 text-center">
@@ -244,7 +244,7 @@ export default function GamePage() {
           }}
           className="w-full max-w-sm bg-button text-white py-4 rounded-full text-lg font-semibold hover:opacity-90 transition-opacity"
         >
-          Start Game
+          Empezar juego
         </button>
       </div>
     );
@@ -257,12 +257,12 @@ export default function GamePage() {
     const currentItem = items[currentIndex];
 
     return (
-      <div className="flex flex-col min-h-[70vh]">
+      <div className="flex flex-col min-h-[60dvh]">
         <Link
           href="/app/explore"
           className="self-start text-muted mb-4 hover:text-text transition-colors text-sm"
         >
-          &larr; Back
+          &larr; Volver
         </Link>
 
         <div className="flex justify-between text-xs text-muted mb-1">
@@ -278,7 +278,7 @@ export default function GamePage() {
 
         {screen === "guess" && (
           <p className="text-center text-sm font-medium text-accent-green mb-2">
-            Guess {partnerName}&apos;s answer
+            Adivina la respuesta de {partnerName}
           </p>
         )}
 
@@ -309,8 +309,8 @@ export default function GamePage() {
             className="w-full max-w-sm bg-button text-white py-4 rounded-full text-lg font-semibold hover:opacity-90 transition-opacity disabled:opacity-40 mt-4"
           >
             {screen === "guess" && currentIndex === items.length - 1
-              ? "Submit"
-              : "Next"}
+              ? "Enviar"
+              : "Siguiente"}
           </button>
         </div>
       </div>
@@ -322,10 +322,10 @@ export default function GamePage() {
       <div className="flex flex-col items-center justify-center py-24">
         <span className="text-6xl mb-6">{"\u23F3"}</span>
         <h1 className="font-serif text-3xl text-primary font-light mb-3">
-          Game submitted!
+          ¡Juego enviado!
         </h1>
         <p className="text-muted text-center max-w-sm mb-10">
-          Waiting for {partnerName} to finish. Check back soon.
+          Esperando a que {partnerName} termine. Vuelve pronto.
         </p>
         <button
           onClick={() => {
@@ -334,10 +334,10 @@ export default function GamePage() {
           }}
           className="border-2 border-border text-text px-8 py-3 rounded-full font-semibold hover:border-primary/40 transition-colors mb-4"
         >
-          Refresh
+          Actualizar
         </button>
         <Link href="/app/explore" className="text-sm text-muted underline">
-          Back to explore
+          Volver a explorar
         </Link>
       </div>
     );
@@ -368,16 +368,16 @@ export default function GamePage() {
           href="/app/explore"
           className="text-muted mb-6 inline-block hover:text-text transition-colors text-sm"
         >
-          &larr; Back
+          &larr; Volver
         </Link>
 
         <h1 className="font-serif text-3xl text-primary font-light text-center mb-6">
-          Results
+          Resultados
         </h1>
 
         <div className="flex justify-center gap-4 mb-8">
           <div className="bg-card rounded-xl px-6 py-4 text-center">
-            <span className="text-xs text-muted block">You</span>
+            <span className="text-xs text-muted block">Tú</span>
             <span className="font-serif text-3xl font-bold text-text">
               {myScore}/{items.length}
             </span>
@@ -398,15 +398,15 @@ export default function GamePage() {
               </p>
               <div className="grid grid-cols-2 gap-3 text-xs">
                 <div>
-                  <p className="text-muted mb-1">Your answer</p>
+                  <p className="text-muted mb-1">Tu respuesta</p>
                   <p className="text-text">{item.options[myOwn] ?? "\u2014"}</p>
                 </div>
                 <div>
-                  <p className="text-muted mb-1">{partnerName}&apos;s answer</p>
+                  <p className="text-muted mb-1">Respuesta de {partnerName}</p>
                   <p className="text-text">{item.options[partnerOwn] ?? "\u2014"}</p>
                 </div>
                 <div>
-                  <p className="text-muted mb-1">Your guess</p>
+                  <p className="text-muted mb-1">Tu predicción</p>
                   <p className="text-text">
                     {item.options[myGuess] ?? "\u2014"}{" "}
                     <span className={myGuessCorrect ? "text-accent-green" : "text-red-500"}>
@@ -415,7 +415,7 @@ export default function GamePage() {
                   </p>
                 </div>
                 <div>
-                  <p className="text-muted mb-1">{partnerName}&apos;s guess</p>
+                  <p className="text-muted mb-1">Predicción de {partnerName}</p>
                   <p className="text-text">
                     {item.options[partnerGuess] ?? "\u2014"}{" "}
                     <span className={partnerGuessCorrect ? "text-accent-green" : "text-red-500"}>

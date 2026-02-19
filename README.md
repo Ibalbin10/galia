@@ -7,15 +7,17 @@ Coach digital de parejas. Un espacio independiente donde escucharse, entenderse 
 | Tab | Descripción |
 |-----|-------------|
 | **Pulse** | Check-in emocional diario: rating 1-5, emociones, influencias +/-, texto libre |
-| **Explore** | Pregunta del día con reveal mutuo |
-| **Insights** | Estadísticas semanales, top emociones, top influencias |
+| **Explore** | Pregunta del día con reveal mutuo, quizzes de compatibilidad, juegos (You or Me, This or That) |
+| **Insights** | Estadísticas semanales, top emociones, top influencias, vista individual/pareja/juntos |
+| **Home** | Ruta diaria con progreso (pulse → quiz → pregunta → juego) |
 
 ## Tech Stack
 
-- **Mobile:** Expo (React Native) + Expo Router
-- **Web:** Next.js 15 + Tailwind CSS
-- **Backend:** Supabase (Postgres, Auth, RLS, Realtime)
+- **Mobile:** Expo SDK 54 (React Native) + Expo Router
+- **Web:** Next.js 15 (App Router) + Tailwind CSS v4
+- **Backend:** Supabase (Postgres, Auth, RLS, RPCs)
 - **Monorepo:** Turborepo + pnpm
+- **Deploy:** Vercel (galia-web.vercel.app)
 
 ## Setup
 
@@ -41,15 +43,14 @@ pnpm dev
 ```
 galia/
 ├── apps/
-│   ├── mobile/          # Expo app
-│   └── web/             # Next.js marketing site
+│   ├── mobile/          # Expo app (iOS/Android)
+│   └── web/             # Next.js (landing + app)
 ├── packages/
 │   ├── shared/          # Tipos compartidos
 │   ├── supabase/        # Cliente Supabase
-│   ├── eslint-config/
 │   └── typescript-config/
 └── supabase/
-    └── migrations/      # SQL migrations
+    └── migrations/      # SQL migrations (001-008)
 ```
 
 ## Estado
@@ -57,7 +58,7 @@ galia/
 - [x] Fase 1: Auth y Perfiles
 - [x] Fase 2: Onboarding y Pairing
 - [x] Fase 3: Pulse (check-in emocional)
-- [ ] Fase 4: Explore (preguntas diarias)
-- [ ] Fase 5: Insights (analytics)
-- [ ] Fase 6: Web Marketing
+- [x] Fase 4: Explore (preguntas, quizzes, juegos)
+- [x] Fase 5: Insights (analytics semanal)
+- [x] Fase 6: Web (landing + app completa)
 - [ ] Fase 7: Polish y test con parejas

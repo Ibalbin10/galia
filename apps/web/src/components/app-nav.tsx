@@ -5,8 +5,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { createSupabaseBrowserClient } from "@/lib/supabase";
 
 const TABS = [
-  { href: "/app/pulse", label: "Pulse" },
-  { href: "/app/explore", label: "Explore" },
+  { href: "/app/home", label: "Inicio" },
+  { href: "/app/explore", label: "Explorar" },
   { href: "/app/insights", label: "Insights" },
 ];
 
@@ -35,7 +35,7 @@ export function AppNav({ noPair }: { noPair: boolean }) {
                 href="/app/pair"
                 className="text-xs font-semibold bg-primary text-white px-3 py-1.5 rounded-full hover:bg-primary-dark transition-colors"
               >
-                + Invite
+                + Invitar
               </Link>
             )}
             <button

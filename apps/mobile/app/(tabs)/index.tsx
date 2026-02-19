@@ -1,119 +1,35 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import {
   View,
   Text,
   Pressable,
   StyleSheet,
   ScrollView,
-  TextInput,
-  Alert,
+  ActivityIndicator,
 } from "react-native";
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { supabase } from "../../lib/supabase";
 import { TabHeader } from "../../components/TabHeader";
 
-type Step = "rating" | "emotions" | "influences" | "text" | "done";
-
-const STEPS: Step[] = ["rating", "emotions", "influences", "text"];
-
-interface Emotion {
-  id: string;
-  name: string;
+interface PathActivity {
+  key: string;
+  title: string;
+  subtitle: string;
   emoji: string;
+  completed: boolean;
+  onPress: () => void;
 }
 
-interface Influence {
-  id: string;
-  name: string;
-  category: string;
-}
+export default function HomeScreen() {
+  const [loading, setLoading] = useState(true);
+  const [noPair, setNoPair] = useState(false);
+  const [activities, setActivities] = useState<PathActivity[]>([]);
 
-export default function PulseScreen() {
-  const [step, setStep] = useState<Step>("rating");
-  const [rating, setRating] = useState<number | null>(null);
-  const [emotions, setEmotions] = useState<Emotion[]>([]);
-  const [influences, setInfluences] = useState<Influence[]>([]);
-  const [selectedEmotions, setSelectedEmotions] = useState<string[]>([]);
-  const [selectedInfluences, setSelectedInfluences] = useState<
-    { id: string; positive: boolean }[]
-  >([]);
-  const [freeText, setFreeText] = useState("");
-  const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    loadCatalogs();
-    checkTodayPulse();
-  }, []);
-
-  async function loadCatalogs() {
-    const [emotionsRes, influencesRes] = await Promise.all([
-      supabase.from("emotion_catalog").select("*").order("sort_order"),
-      supabase.from("influence_catalog").select("*").order("sort_order"),
-    ]);
-    if (emotionsRes.data) setEmotions(emotionsRes.data);
-    if (influencesRes.data) setInfluences(influencesRes.data);
-  }
-
-  async function checkTodayPulse() {
+  const loadPath = useCallback(async () => {
     const {
       data: { user },
     } = await supabase.auth.getUser();
     if (!user) return;
-
-    const today = new Date().toLocaleDateString("en-CA");
-    const { data } = await supabase
-      .from("pulse_entries")
-      .select("id")
-      .eq("user_id", user.id)
-      .eq("pulse_date", today)
-      .limit(1);
-
-    if (data && data.length > 0) {
-
-      setStep("done");
-    }
-  }
-
-  function toggleEmotion(id: string) {
-    setSelectedEmotions((prev) =>
-      prev.includes(id) ? prev.filter((e) => e !== id) : [...prev, id]
-    );
-  }
-
-  function toggleInfluence(id: string, positive: boolean) {
-    setSelectedInfluences((prev) => {
-      const existing = prev.find((i) => i.id === id);
-      if (existing) {
-        if (existing.positive === positive) {
-          return prev.filter((i) => i.id !== id);
-        }
-        return prev.map((i) => (i.id === id ? { ...i, positive } : i));
-      }
-      return [...prev, { id, positive }];
-    });
-  }
-
-  function handleBack() {
-    const idx = STEPS.indexOf(step);
-    if (idx > 0) setStep(STEPS[idx - 1]);
-  }
-
-  function handleNext() {
-    const idx = STEPS.indexOf(step);
-    if (idx < STEPS.length - 1) setStep(STEPS[idx + 1]);
-  }
-
-  async function submitPulse() {
-    if (!rating) return;
-    setLoading(true);
-
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) {
-      setLoading(false);
-      return;
-    }
 
     const { data: profile } = await supabase
       .from("profiles")
@@ -122,297 +38,198 @@ export default function PulseScreen() {
       .single();
 
     if (!profile?.relationship_id) {
-      Alert.alert("Error", "You need to be paired first");
+      setNoPair(true);
       setLoading(false);
       return;
     }
 
-    const { data: pulse, error } = await supabase
-      .from("pulse_entries")
-      .insert({
-        user_id: user.id,
-        relationship_id: profile.relationship_id,
-        rating,
-        free_text: freeText.trim() || null,
-      })
-      .select("id")
-      .single();
+    const today = new Date().toLocaleDateString("en-CA");
 
-    if (error) {
-      Alert.alert("Error", error.message);
-      setLoading(false);
-      return;
+    const [pulseRes, questionRes, quizRes, gameRes, questionRespRes] =
+      await Promise.all([
+        supabase
+          .from("pulse_entries")
+          .select("id")
+          .eq("user_id", user.id)
+          .eq("pulse_date", today)
+          .limit(1),
+        supabase.rpc("get_daily_question", { p_date: today }),
+        supabase.rpc("get_daily_quiz", { p_date: today }),
+        supabase.rpc("get_daily_game", { p_date: today }),
+        supabase
+          .from("question_responses")
+          .select("id")
+          .eq("user_id", user.id)
+          .eq("question_date", today)
+          .limit(1),
+      ]);
+
+    const pulseCompleted = (pulseRes.data?.length ?? 0) > 0;
+    const questionCompleted = (questionRespRes.data?.length ?? 0) > 0;
+
+    const dailyQuiz = quizRes.data?.[0];
+    const dailyGame = gameRes.data?.[0];
+
+    let quizCompleted = false;
+    if (dailyQuiz) {
+      const { data: qr } = await supabase
+        .from("quiz_responses")
+        .select("id")
+        .eq("quiz_id", dailyQuiz.id)
+        .eq("user_id", user.id)
+        .limit(1);
+      quizCompleted = (qr?.length ?? 0) > 0;
     }
 
-    if (selectedEmotions.length > 0) {
-      const { error: emotionsError } = await supabase
-        .from("pulse_emotions")
-        .insert(
-          selectedEmotions.map((eid) => ({
-            pulse_id: pulse.id,
-            emotion_id: eid,
-          }))
-        );
-      if (emotionsError) {
-        Alert.alert("Error", emotionsError.message);
-      }
+    let gameCompleted = false;
+    if (dailyGame) {
+      const { data: gr } = await supabase
+        .from("game_responses")
+        .select("id")
+        .eq("game_id", dailyGame.id)
+        .eq("user_id", user.id)
+        .limit(1);
+      gameCompleted = (gr?.length ?? 0) > 0;
     }
 
-    if (selectedInfluences.length > 0) {
-      const { error: influencesError } = await supabase
-        .from("pulse_influences")
-        .insert(
-          selectedInfluences.map((inf) => ({
-            pulse_id: pulse.id,
-            influence_id: inf.id,
-            is_positive: inf.positive,
-          }))
-        );
-      if (influencesError) {
-        Alert.alert("Error", influencesError.message);
-      }
-    }
+    const items: PathActivity[] = [
+      {
+        key: "pulse",
+        title: "Pulse",
+        subtitle: "Daily emotional check-in",
+        emoji: "💓",
+        completed: pulseCompleted,
+        onPress: () => router.push("/pulse"),
+      },
+      {
+        key: "quiz",
+        title: dailyQuiz?.title ?? "Quiz",
+        subtitle: "Compatibility quiz",
+        emoji: "📝",
+        completed: quizCompleted,
+        onPress: () => dailyQuiz && router.push(`/quiz/${dailyQuiz.id}`),
+      },
+      {
+        key: "question",
+        title: "Daily Question",
+        subtitle: questionRes.data?.[0]?.question_text?.slice(0, 50) + "..." || "Answer together",
+        emoji: "💬",
+        completed: questionCompleted,
+        onPress: () => router.push("/question"),
+      },
+      {
+        key: "game",
+        title: dailyGame?.title ?? "Game",
+        subtitle:
+          dailyGame?.game_type === "you_or_me"
+            ? "You or Me?"
+            : "This or That?",
+        emoji: dailyGame?.game_type === "you_or_me" ? "🤔" : "⚡",
+        completed: gameCompleted,
+        onPress: () => dailyGame && router.push(`/game/${dailyGame.id}`),
+      },
+    ];
 
+    setActivities(items);
     setLoading(false);
-    setStep("done");
-  }
+  }, []);
 
-  const currentStepIdx = STEPS.indexOf(step);
+  useFocusEffect(
+    useCallback(() => {
+      loadPath();
+    }, [loadPath])
+  );
 
-  function renderDots() {
+  if (loading) {
     return (
-      <View style={styles.dotsRow}>
-        {STEPS.map((s, i) => (
-          <View
-            key={s}
-            style={[styles.dot, i <= currentStepIdx && styles.dotActive]}
-          />
-        ))}
+      <View style={styles.centered}>
+        <ActivityIndicator size="large" color="#E8927C" />
       </View>
     );
   }
 
-  function renderFooter(opts: {
-    onNext: () => void;
-    nextLabel?: string;
-    nextDisabled?: boolean;
-    showBack?: boolean;
-  }) {
+  if (noPair) {
     return (
-      <View style={styles.footer}>
-        {opts.showBack ? (
-          <Pressable style={styles.backBtn} onPress={handleBack}>
-            <Text style={styles.backArrow}>&#8249;</Text>
+      <View style={styles.centered}>
+        <View style={styles.noPairCircle}>
+          <Text style={styles.noPairEmoji}>💑</Text>
+        </View>
+        <Text style={styles.noPairTitle}>Pair up first</Text>
+        <Text style={styles.noPairSubtitle}>
+          Connect with your partner to start your daily path.
+        </Text>
+        <View style={styles.noPairActions}>
+          <Pressable
+            style={styles.noPairBtn}
+            onPress={() => router.push("/pair/create")}
+          >
+            <Text style={styles.noPairBtnText}>Invite my partner</Text>
           </Pressable>
-        ) : (
-          <View style={styles.backBtnSpacer} />
-        )}
-        <Pressable
-          style={[styles.button, opts.nextDisabled && styles.buttonDisabled]}
-          onPress={opts.onNext}
-          disabled={opts.nextDisabled}
-        >
-          <Text style={styles.buttonText}>{opts.nextLabel ?? "Next"}</Text>
-        </Pressable>
-      </View>
-    );
-  }
-
-  if (step === "done") {
-    return (
-      <View style={styles.container}>
-        <TabHeader />
-        <View style={styles.doneContent}>
-          <Text style={styles.doneEmoji}>✨</Text>
-          <Text style={styles.doneTitle}>Pulse recorded</Text>
-          <Text style={styles.doneSubtitle}>
-            Come back tomorrow for your next check-in
-          </Text>
+          <Pressable onPress={() => router.push("/pair/join")}>
+            <Text style={styles.noPairLink}>I have a code</Text>
+          </Pressable>
         </View>
       </View>
     );
   }
 
-  if (step === "rating") {
-    return (
-      <View style={styles.container}>
-        <TabHeader />
-        {renderDots()}
-        <View style={styles.content}>
-          <Text style={styles.title}>Your Pulse</Text>
-          <Text style={styles.subtitle}>
-            How are you feeling about your relationship today?
-          </Text>
-          <View style={styles.ratingRow}>
-            {[1, 2, 3, 4, 5].map((n) => (
-              <Pressable
-                key={n}
-                style={[
-                  styles.ratingCircle,
-                  rating === n && styles.ratingCircleSelected,
-                ]}
-                onPress={() => setRating(n)}
-              >
-                <Text
-                  style={[
-                    styles.ratingNumber,
-                    rating === n && styles.ratingNumberSelected,
-                  ]}
-                >
-                  {n}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
-          <View style={styles.ratingLabels}>
-            <Text style={styles.ratingLabel}>Not great</Text>
-            <Text style={styles.ratingLabel}>Amazing</Text>
-          </View>
-        </View>
-        {renderFooter({ onNext: handleNext, nextDisabled: !rating })}
-      </View>
-    );
-  }
-
-  if (step === "emotions") {
-    return (
-      <View style={styles.container}>
-        <TabHeader />
-        {renderDots()}
-        <ScrollView
-          style={styles.scrollContent}
-          showsVerticalScrollIndicator={false}
-        >
-          <Text style={styles.title}>Feelings</Text>
-          <Text style={styles.subtitle}>
-            Pick emojis that illustrate how you feel
-          </Text>
-          <View style={styles.emotionGrid}>
-            {emotions.map((em) => {
-              const isSelected = selectedEmotions.includes(em.id);
-              return (
-                <Pressable
-                  key={em.id}
-                  style={[
-                    styles.emotionCell,
-                    isSelected && styles.emotionCellSelected,
-                  ]}
-                  onPress={() => toggleEmotion(em.id)}
-                >
-                  <View
-                    style={[
-                      styles.emotionCircle,
-                      isSelected && styles.emotionCircleSelected,
-                    ]}
-                  >
-                    <Text style={styles.emotionEmoji}>{em.emoji}</Text>
-                  </View>
-                  <Text
-                    style={[
-                      styles.emotionName,
-                      isSelected && styles.emotionNameSelected,
-                    ]}
-                  >
-                    {em.name}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        </ScrollView>
-        {renderFooter({ onNext: handleNext, showBack: true })}
-      </View>
-    );
-  }
-
-  if (step === "influences") {
-    return (
-      <View style={styles.container}>
-        <TabHeader />
-        {renderDots()}
-        <ScrollView
-          style={styles.scrollContent}
-          showsVerticalScrollIndicator={false}
-        >
-          <Text style={styles.title}>Influences</Text>
-          <Text style={styles.subtitle}>
-            What affected you positively or negatively today?
-          </Text>
-          {influences.map((inf) => {
-            const selected = selectedInfluences.find((s) => s.id === inf.id);
-            return (
-              <View key={inf.id} style={styles.influenceRow}>
-                <Pressable
-                  style={[
-                    styles.arrowBtn,
-                    selected?.positive === false && styles.arrowBtnNeg,
-                  ]}
-                  onPress={() => toggleInfluence(inf.id, false)}
-                >
-                  <Text
-                    style={[
-                      styles.arrowText,
-                      selected?.positive === false && styles.arrowTextActive,
-                    ]}
-                  >
-                    ↓
-                  </Text>
-                </Pressable>
-                <Text style={styles.influenceName}>{inf.name}</Text>
-                <Pressable
-                  style={[
-                    styles.arrowBtn,
-                    selected?.positive === true && styles.arrowBtnPos,
-                  ]}
-                  onPress={() => toggleInfluence(inf.id, true)}
-                >
-                  <Text
-                    style={[
-                      styles.arrowText,
-                      selected?.positive === true && styles.arrowTextActive,
-                    ]}
-                  >
-                    ↑
-                  </Text>
-                </Pressable>
-              </View>
-            );
-          })}
-        </ScrollView>
-        {renderFooter({ onNext: handleNext, showBack: true })}
-      </View>
-    );
-  }
+  const completedCount = activities.filter((a) => a.completed).length;
 
   return (
-    <View style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.brand}>GALIA</Text>
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={styles.scrollContent}
+      showsVerticalScrollIndicator={false}
+    >
+      <TabHeader />
+
+      <Text style={styles.title}>Today</Text>
+      <Text style={styles.progressText}>
+        {completedCount}/{activities.length} completed
+      </Text>
+
+      <View style={styles.path}>
+        {activities.map((activity, index) => (
+          <View key={activity.key}>
+            <Pressable style={styles.pathCard} onPress={activity.onPress}>
+              <View style={styles.pathLeft}>
+                <View
+                  style={[
+                    styles.pathDot,
+                    activity.completed && styles.pathDotCompleted,
+                  ]}
+                >
+                  {activity.completed ? (
+                    <Text style={styles.pathCheck}>✓</Text>
+                  ) : (
+                    <Text style={styles.pathNumber}>{index + 1}</Text>
+                  )}
+                </View>
+                {index < activities.length - 1 && (
+                  <View
+                    style={[
+                      styles.pathLine,
+                      activity.completed && styles.pathLineCompleted,
+                    ]}
+                  />
+                )}
+              </View>
+              <View style={styles.cardContent}>
+                <View style={styles.cardRow}>
+                  <View style={styles.cardInfo}>
+                    <Text style={styles.cardTitle}>{activity.title}</Text>
+                    <Text style={styles.cardSubtitle} numberOfLines={1}>
+                      {activity.subtitle}
+                    </Text>
+                  </View>
+                  <Text style={styles.cardEmoji}>{activity.emoji}</Text>
+                </View>
+              </View>
+            </Pressable>
+          </View>
+        ))}
       </View>
-      {renderDots()}
-      <View style={styles.content}>
-        <Text style={styles.title}>Anything else?</Text>
-        <Text style={styles.subtitle}>
-          Share anything on your mind (optional)
-        </Text>
-        <TextInput
-          style={styles.textArea}
-          placeholder="Write here..."
-          placeholderTextColor="#C4B8B4"
-          value={freeText}
-          onChangeText={setFreeText}
-          multiline
-          numberOfLines={5}
-          textAlignVertical="top"
-        />
-      </View>
-      {renderFooter({
-        onNext: submitPulse,
-        nextLabel: loading ? "Saving..." : "Submit Pulse",
-        nextDisabled: loading,
-        showBack: true,
-      })}
-    </View>
+    </ScrollView>
   );
 }
 
@@ -420,246 +237,151 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: "#FFF5F3",
-    paddingHorizontal: 28,
-    paddingTop: 56,
-    paddingBottom: 36,
-  },
-  header: {
-    alignItems: "center",
-    marginBottom: 16,
-  },
-  brand: {
-    fontSize: 12,
-    fontWeight: "600",
-    letterSpacing: 3,
-    color: "#E8927C",
-  },
-  dotsRow: {
-    flexDirection: "row",
-    justifyContent: "center",
-    gap: 8,
-    marginBottom: 28,
-  },
-  dot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: "#E0D8D5",
-  },
-  dotActive: {
-    backgroundColor: "#E8927C",
-  },
-  content: {
-    flex: 1,
   },
   scrollContent: {
+    paddingHorizontal: 28,
+    paddingTop: 56,
+    paddingBottom: 40,
+  },
+  centered: {
     flex: 1,
-    marginBottom: 8,
+    backgroundColor: "#FFF5F3",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 32,
   },
   title: {
     fontSize: 34,
     fontWeight: "300",
     color: "#E8927C",
-    marginBottom: 12,
     textAlign: "center",
+    marginBottom: 4,
   },
-  subtitle: {
-    fontSize: 15,
-    color: "#888",
-    marginBottom: 28,
-    textAlign: "center",
-    lineHeight: 22,
-    paddingHorizontal: 8,
-  },
-  ratingRow: {
-    flexDirection: "row",
-    justifyContent: "center",
-    gap: 16,
-    marginTop: 24,
-  },
-  ratingCircle: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: "#fff",
-    borderWidth: 1.5,
-    borderColor: "#E0D8D5",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  ratingCircleSelected: {
-    borderColor: "#E8927C",
-    backgroundColor: "#FFF0EC",
-  },
-  ratingNumber: {
-    fontSize: 22,
-    fontWeight: "600",
-    color: "#C4B8B4",
-  },
-  ratingNumberSelected: {
-    color: "#E8927C",
-  },
-  ratingLabels: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    paddingHorizontal: 12,
-    marginTop: 14,
-  },
-  ratingLabel: {
-    fontSize: 13,
+  progressText: {
+    fontSize: 14,
     color: "#B0A8A4",
+    textAlign: "center",
+    marginBottom: 32,
   },
-  emotionGrid: {
+  path: {
+    paddingLeft: 4,
+  },
+  pathCard: {
     flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "center",
-    gap: 16,
+    marginBottom: 0,
   },
-  emotionCell: {
+  pathLeft: {
+    width: 40,
     alignItems: "center",
-    width: 80,
   },
-  emotionCellSelected: {},
-  emotionCircle: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
+  pathDot: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
     backgroundColor: "#fff",
-    borderWidth: 1.5,
+    borderWidth: 2,
     borderColor: "#E0D8D5",
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 6,
+    zIndex: 1,
   },
-  emotionCircleSelected: {
-    borderColor: "#E8927C",
-    backgroundColor: "#FFF0EC",
+  pathDotCompleted: {
+    backgroundColor: "#4CAF50",
+    borderColor: "#4CAF50",
   },
-  emotionEmoji: {
-    fontSize: 30,
+  pathCheck: {
+    color: "#fff",
+    fontSize: 16,
+    fontWeight: "700",
   },
-  emotionName: {
-    fontSize: 12,
-    color: "#999",
-    textAlign: "center",
-  },
-  emotionNameSelected: {
-    color: "#E8927C",
+  pathNumber: {
+    color: "#B0A8A4",
+    fontSize: 14,
     fontWeight: "600",
   },
-  influenceRow: {
+  pathLine: {
+    width: 2,
+    flex: 1,
+    backgroundColor: "#E0D8D5",
+    minHeight: 20,
+  },
+  pathLineCompleted: {
+    backgroundColor: "#4CAF50",
+  },
+  cardContent: {
+    flex: 1,
+    backgroundColor: "#fff",
+    borderRadius: 16,
+    padding: 18,
+    marginLeft: 12,
+    marginBottom: 12,
+  },
+  cardRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingVertical: 14,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: "#E0D8D5",
   },
-  influenceName: {
+  cardInfo: {
     flex: 1,
-    fontSize: 16,
-    color: "#444",
-    textAlign: "center",
+    marginRight: 12,
   },
-  arrowBtn: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: "#fff",
-    borderWidth: 1.5,
-    borderColor: "#E0D8D5",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  arrowBtnPos: {
-    borderColor: "#4CAF50",
-    backgroundColor: "#E8F5E9",
-  },
-  arrowBtnNeg: {
-    borderColor: "#E8927C",
-    backgroundColor: "#FFF0EC",
-  },
-  arrowText: {
-    fontSize: 20,
+  cardTitle: {
+    fontSize: 17,
     fontWeight: "600",
-    color: "#C4B8B4",
-  },
-  arrowTextActive: {
-    color: "#444",
-  },
-  textArea: {
-    backgroundColor: "#fff",
-    borderWidth: 1.5,
-    borderColor: "#E0D8D5",
-    borderRadius: 16,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    fontSize: 16,
-    minHeight: 140,
     color: "#333",
+    marginBottom: 4,
   },
-  footer: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    paddingTop: 12,
+  cardSubtitle: {
+    fontSize: 13,
+    color: "#888",
+    lineHeight: 18,
   },
-  backBtn: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    borderWidth: 1.5,
-    borderColor: "#D8D0CC",
+  cardEmoji: {
+    fontSize: 32,
+  },
+  noPairCircle: {
+    width: 96,
+    height: 96,
+    borderRadius: 48,
+    backgroundColor: "#fff",
     alignItems: "center",
     justifyContent: "center",
+    marginBottom: 20,
   },
-  backBtnSpacer: {
-    width: 48,
+  noPairEmoji: {
+    fontSize: 48,
   },
-  backArrow: {
+  noPairTitle: {
     fontSize: 24,
-    color: "#999",
-    marginTop: -2,
-  },
-  button: {
-    flex: 1,
-    backgroundColor: "#C9ADA1",
-    paddingVertical: 18,
-    borderRadius: 30,
-    alignItems: "center",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
-  },
-  buttonDisabled: {
-    opacity: 0.4,
-  },
-  buttonText: {
-    color: "#fff",
-    fontSize: 18,
-    fontWeight: "600",
-  },
-  doneContent: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  doneEmoji: {
-    fontSize: 64,
-    marginBottom: 16,
-  },
-  doneTitle: {
-    fontSize: 34,
     fontWeight: "300",
     color: "#E8927C",
+    marginBottom: 8,
   },
-  doneSubtitle: {
+  noPairSubtitle: {
     fontSize: 15,
     color: "#888",
-    marginTop: 12,
     textAlign: "center",
     lineHeight: 22,
+  },
+  noPairActions: {
+    marginTop: 28,
+    gap: 14,
+    width: "100%",
+  },
+  noPairBtn: {
+    backgroundColor: "#E8927C",
+    paddingVertical: 16,
+    borderRadius: 12,
+    alignItems: "center",
+  },
+  noPairBtnText: {
+    color: "#fff",
+    fontSize: 17,
+    fontWeight: "600",
+  },
+  noPairLink: {
+    color: "#999",
+    fontSize: 15,
+    textAlign: "center",
   },
 });
