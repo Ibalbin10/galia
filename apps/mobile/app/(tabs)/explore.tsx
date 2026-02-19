@@ -308,7 +308,7 @@ export default function ExploreScreen() {
               onPress={() => router.push(`/game/${game.id}`)}
             >
               <Text style={styles.listEmoji}>
-                {game.game_type === "you_or_me" ? "🤔" : "⚡"}
+                {game.game_type === "you_or_me" ? "🤔" : game.game_type === "multiple_choice" ? "🎯" : "⚡"}
               </Text>
               <View style={styles.listInfo}>
                 <View style={styles.listBadgeRow}>

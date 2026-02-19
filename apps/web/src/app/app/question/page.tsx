@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { createSupabaseBrowserClient } from "@/lib/supabase";
+import { AudioRecorder } from "@/components/AudioRecorder";
+import { AudioPlayer } from "@/components/AudioPlayer";
 
 interface DailyQuestion {
   id: string;
@@ -11,10 +13,12 @@ interface DailyQuestion {
 
 interface QuestionResponse {
   user_id: string;
-  answer_text: string;
+  answer_text: string | null;
+  audio_url: string | null;
 }
 
 type QuestionState = "answer" | "waiting" | "reveal";
+type ResponseMode = "text" | "audio";
 
 const CATEGORY_EMOJI: Record<string, string> = {
   gratitude: "\u{1F64F}",
@@ -38,10 +42,13 @@ export default function QuestionPage() {
   const [question, setQuestion] = useState<DailyQuestion | null>(null);
   const [questionState, setQuestionState] = useState<QuestionState>("answer");
   const [answer, setAnswer] = useState("");
+  const [responseMode, setResponseMode] = useState<ResponseMode>("text");
   const [myResponse, setMyResponse] = useState<QuestionResponse | null>(null);
   const [partnerResponse, setPartnerResponse] =
     useState<QuestionResponse | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  const audioBlobRef = useRef<Blob | null>(null);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -86,7 +93,7 @@ export default function QuestionPage() {
 
       const { data: responses } = await supabase
         .from("question_responses")
-        .select("user_id, answer_text")
+        .select("user_id, answer_text, audio_url")
         .eq("question_id", todayQuestion.id)
         .eq("question_date", today)
         .eq("relationship_id", profile.relationship_id);
@@ -113,26 +120,69 @@ export default function QuestionPage() {
     loadData();
   }, [loadData]);
 
-  async function handleSubmit() {
-    if (!answer.trim() || !question || !userId || !relationshipId) return;
-    setSubmitting(true);
+  async function uploadAudio(blob: Blob): Promise<string | null> {
+    if (!userId || !question) return null;
 
     const today = new Date().toLocaleDateString("en-CA");
+    const ext = blob.type.includes("webm") ? "webm" : "ogg";
+    const path = `${userId}/${question.id}_${today}.${ext}`;
+
+    const { error } = await supabase.storage
+      .from("audio-responses")
+      .upload(path, blob, { contentType: blob.type, upsert: true });
+
+    if (error) return null;
+
+    const { data } = supabase.storage
+      .from("audio-responses")
+      .getPublicUrl(path);
+
+    return data.publicUrl;
+  }
+
+  async function handleSubmit() {
+    if (!question || !userId || !relationshipId) return;
+
+    const isAudio = responseMode === "audio" && audioBlobRef.current;
+    const isText = responseMode === "text" && answer.trim();
+    if (!isAudio && !isText) return;
+
+    setSubmitting(true);
+    const today = new Date().toLocaleDateString("en-CA");
+
+    let audioUrl: string | null = null;
+    if (isAudio) {
+      audioUrl = await uploadAudio(audioBlobRef.current!);
+      if (!audioUrl) {
+        setSubmitting(false);
+        return;
+      }
+    }
 
     const { error } = await supabase.from("question_responses").insert({
       question_id: question.id,
       relationship_id: relationshipId,
       user_id: userId,
-      answer_text: answer.trim(),
+      answer_text: isText ? answer.trim() : null,
+      audio_url: audioUrl,
       question_date: today,
     });
 
     setSubmitting(false);
     if (error) return;
 
-    setMyResponse({ user_id: userId, answer_text: answer.trim() });
+    setMyResponse({
+      user_id: userId,
+      answer_text: isText ? answer.trim() : null,
+      audio_url: audioUrl,
+    });
     setQuestionState(partnerResponse ? "reveal" : "waiting");
   }
+
+  const canSubmit =
+    responseMode === "text"
+      ? !!answer.trim()
+      : !!audioBlobRef.current;
 
   if (loading) {
     return (
@@ -160,16 +210,52 @@ export default function QuestionPage() {
 
           {questionState === "answer" && (
             <>
-              <textarea
-                placeholder="Escribe tu respuesta..."
-                value={answer}
-                onChange={(e) => setAnswer(e.target.value)}
-                rows={4}
-                className="w-full px-4 py-3 rounded-xl border border-border bg-card text-text placeholder:text-light resize-none focus:outline-none focus:border-primary transition-colors mb-4"
-              />
+              <div className="flex justify-center gap-1 mb-4">
+                <button
+                  type="button"
+                  onClick={() => setResponseMode("text")}
+                  className={`px-4 py-1.5 rounded-full text-sm font-medium transition-colors ${
+                    responseMode === "text"
+                      ? "bg-primary text-white"
+                      : "bg-card text-light hover:text-text border border-border"
+                  }`}
+                >
+                  Texto
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setResponseMode("audio")}
+                  className={`px-4 py-1.5 rounded-full text-sm font-medium transition-colors ${
+                    responseMode === "audio"
+                      ? "bg-primary text-white"
+                      : "bg-card text-light hover:text-text border border-border"
+                  }`}
+                >
+                  Audio
+                </button>
+              </div>
+
+              {responseMode === "text" ? (
+                <textarea
+                  placeholder="Escribe tu respuesta..."
+                  value={answer}
+                  onChange={(e) => setAnswer(e.target.value)}
+                  rows={4}
+                  className="w-full px-4 py-3 rounded-xl border border-border bg-card text-text placeholder:text-light resize-none focus:outline-none focus:border-primary transition-colors mb-4"
+                />
+              ) : (
+                <div className="mb-4">
+                  <AudioRecorder
+                    onRecorded={(blob) => {
+                      audioBlobRef.current = blob;
+                    }}
+                  />
+                </div>
+              )}
+
               <button
                 onClick={handleSubmit}
-                disabled={!answer.trim() || submitting}
+                disabled={!canSubmit || submitting}
                 className="w-full bg-button text-white py-4 rounded-full font-semibold hover:opacity-90 transition-opacity disabled:opacity-40"
               >
                 {submitting ? "Enviando..." : "Enviar"}
@@ -193,32 +279,49 @@ export default function QuestionPage() {
 
           {questionState === "reveal" && (
             <div className="space-y-3 text-left">
-              <div className="flex rounded-xl overflow-hidden bg-bg">
-                <div className="w-1 bg-primary shrink-0" />
-                <div className="p-4 flex-1">
-                  <p className="text-[11px] font-semibold text-light uppercase tracking-wider mb-1">
-                    Tú
-                  </p>
-                  <p className="text-sm text-text leading-relaxed">
-                    {myResponse?.answer_text}
-                  </p>
-                </div>
-              </div>
-              <div className="flex rounded-xl overflow-hidden bg-bg">
-                <div className="w-1 bg-accent-green shrink-0" />
-                <div className="p-4 flex-1">
-                  <p className="text-[11px] font-semibold text-light uppercase tracking-wider mb-1">
-                    {partnerName.toUpperCase()}
-                  </p>
-                  <p className="text-sm text-text leading-relaxed">
-                    {partnerResponse?.answer_text}
-                  </p>
-                </div>
-              </div>
+              <ResponseCard
+                label="Tú"
+                accentColor="bg-primary"
+                response={myResponse}
+              />
+              <ResponseCard
+                label={partnerName.toUpperCase()}
+                accentColor="bg-accent-green"
+                response={partnerResponse}
+              />
             </div>
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+function ResponseCard({
+  label,
+  accentColor,
+  response,
+}: {
+  label: string;
+  accentColor: string;
+  response: QuestionResponse | null;
+}) {
+  return (
+    <div className="flex rounded-xl overflow-hidden bg-bg">
+      <div className={`w-1 ${accentColor} shrink-0`} />
+      <div className="p-4 flex-1">
+        <p className="text-[11px] font-semibold text-light uppercase tracking-wider mb-1">
+          {label}
+        </p>
+        {response?.answer_text && (
+          <p className="text-sm text-text leading-relaxed">
+            {response.answer_text}
+          </p>
+        )}
+        {response?.audio_url && (
+          <AudioPlayer src={response.audio_url} />
+        )}
+      </div>
     </div>
   );
 }

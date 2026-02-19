@@ -279,7 +279,7 @@ export default function GameScreen() {
         </Pressable>
         <View style={styles.introContent}>
           <Text style={styles.introEmoji}>
-            {game.game_type === "you_or_me" ? "🤔" : "⚡"}
+            {game.game_type === "you_or_me" ? "🤔" : game.game_type === "multiple_choice" ? "🎯" : "⚡"}
           </Text>
           <Text style={styles.introTitle}>{game.title}</Text>
           <Text style={styles.introDesc}>{game.description}</Text>

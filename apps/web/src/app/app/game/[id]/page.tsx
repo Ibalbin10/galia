@@ -195,7 +195,12 @@ export default function GamePage() {
   }
 
   if (screen === "intro") {
-    const emoji = game.game_type === "you_or_me" ? "\u{1F914}" : "\u26A1";
+    const emoji =
+      game.game_type === "you_or_me"
+        ? "\u{1F914}"
+        : game.game_type === "multiple_choice"
+          ? "\u{1F3AF}"
+          : "\u26A1";
     const steps =
       game.game_type === "you_or_me"
         ? [
@@ -203,11 +208,17 @@ export default function GamePage() {
             "Adivina qué respondió tu pareja",
             "Descubre cuánto os conocéis",
           ]
-        : [
-            "Responde cada pregunta con honestidad",
-            "Adivina las respuestas de tu pareja",
-            "Comparad y descubrid sorpresas",
-          ];
+        : game.game_type === "multiple_choice"
+          ? [
+              "Responde 5 preguntas sobre ti",
+              "Adivina las respuestas de tu pareja",
+              "Compara y descubre lo que os une",
+            ]
+          : [
+              "Responde cada pregunta con honestidad",
+              "Adivina las respuestas de tu pareja",
+              "Comparad y descubrid sorpresas",
+            ];
 
     return (
       <div className="flex flex-col items-center py-8">

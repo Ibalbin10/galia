@@ -251,7 +251,7 @@ export default function ExplorePage() {
               className="flex items-center bg-card rounded-2xl p-4 hover:shadow-md transition-shadow"
             >
               <span className="text-3xl mr-4">
-                {game.game_type === "you_or_me" ? "\u{1F914}" : "\u26A1"}
+                {game.game_type === "you_or_me" ? "\u{1F914}" : game.game_type === "multiple_choice" ? "\u{1F3AF}" : "\u26A1"}
               </span>
               <div className="flex-1">
                 <span className="inline-block text-[11px] font-semibold text-light bg-bg px-2 py-0.5 rounded mb-1">

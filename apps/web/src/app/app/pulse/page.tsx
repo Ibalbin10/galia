@@ -114,16 +114,11 @@ export default function PulsePage() {
       .eq("id", user.id)
       .single();
 
-    if (!profile?.relationship_id) {
-      setLoading(false);
-      return;
-    }
-
     const { data: pulse, error } = await supabase
       .from("pulse_entries")
       .insert({
         user_id: user.id,
-        relationship_id: profile.relationship_id,
+        relationship_id: profile?.relationship_id ?? null,
         rating,
         free_text: freeText.trim() || null,
       })
