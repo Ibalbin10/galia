@@ -36,3 +36,4 @@ yarn-error.*
 # but not others
 package-lock.json
 yarn.lock
+research/
