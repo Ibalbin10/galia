@@ -1,101 +1,6 @@
-"use client";
-
 import Link from "next/link";
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import { createSupabaseBrowserClient } from "../lib/supabase";
-
-function useReveal() {
-  const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add("visible");
-          }
-        });
-      },
-      { threshold: 0.15, rootMargin: "0px 0px -40px 0px" }
-    );
-
-    const targets = el.querySelectorAll(".reveal");
-    targets.forEach((t) => observer.observe(t));
-
-    return () => observer.disconnect();
-  }, []);
-
-  return ref;
-}
-
-type WaitlistStatus = "idle" | "loading" | "success" | "error";
-
-function WaitlistForm({ className = "" }: { className?: string }) {
-  const [email, setEmail] = useState("");
-  const [status, setStatus] = useState<WaitlistStatus>("idle");
-  const [errorMsg, setErrorMsg] = useState("");
-
-  async function handleSubmit(e: FormEvent) {
-    e.preventDefault();
-    if (!email.trim()) return;
-
-    setStatus("loading");
-    const supabase = createSupabaseBrowserClient();
-
-    const { error } = await supabase.from("waitlist").insert({ email: email.trim().toLowerCase() });
-
-    if (error) {
-      if (error.code === "23505") {
-        setStatus("success");
-        return;
-      }
-      setErrorMsg("Algo ha ido mal. Inténtalo de nuevo.");
-      setStatus("error");
-      return;
-    }
-
-    setStatus("success");
-  }
-
-  if (status === "success") {
-    return (
-      <div className={`flex items-center gap-3 ${className}`}>
-        <div className="w-10 h-10 rounded-full bg-accent-green/15 flex items-center justify-center shrink-0">
-          <span className="text-accent-green text-lg">✓</span>
-        </div>
-        <p className="text-text font-medium">
-          Te avisaremos cuando Galia esté lista.
-        </p>
-      </div>
-    );
-  }
-
-  return (
-    <form onSubmit={handleSubmit} className={`flex flex-col sm:flex-row gap-3 ${className}`}>
-      <input
-        type="email"
-        required
-        placeholder="tu@email.com"
-        value={email}
-        onChange={(e) => { setEmail(e.target.value); setStatus("idle"); }}
-        className="flex-1 px-5 py-4 rounded-full border border-border bg-card text-text placeholder:text-light text-base focus:outline-none focus:border-primary transition-colors duration-200"
-      />
-      <button
-        type="submit"
-        disabled={status === "loading"}
-        className="bg-primary text-white px-8 py-4 rounded-full text-base font-semibold shadow-lg shadow-primary/20 hover:shadow-primary/30 hover:bg-primary-dark transition-all duration-300 disabled:opacity-50 shrink-0"
-      >
-        {status === "loading" ? "Enviando..." : "Únete a la lista"}
-      </button>
-      {status === "error" && (
-        <p className="text-red-500 text-sm sm:col-span-2">{errorMsg}</p>
-      )}
-    </form>
-  );
-}
+import { FaqItem } from "../components/faq-item";
+import { RevealSection } from "../components/reveal-section";
 
 function Navbar() {
   return (
@@ -105,12 +10,12 @@ function Navbar() {
           <span className="font-serif text-sm tracking-[0.25em] text-primary font-medium">
             GALIA
           </span>
-          <a
-            href="#descargar"
-            className="text-sm font-medium text-white bg-text px-5 py-2.5 rounded-full hover:bg-primary transition-colors duration-300"
+          <Link
+            href="/login"
+            className="text-sm font-medium text-white bg-text px-5 py-2.5 rounded-full hover:bg-primary transition-colors duration-300 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
           >
-            Únete a la lista
-          </a>
+            Iniciar sesión
+          </Link>
         </div>
       </div>
     </nav>
@@ -133,7 +38,12 @@ function Hero() {
               Conversaciones con sentido en 5 minutos al día. Preguntas, juegos
               e insights personalizados para vuestra relación, con Galia.
             </p>
-            <WaitlistForm className="animate-hero-enter delay-300 max-w-lg" />
+            <Link
+              href="/signup"
+              className="animate-hero-enter delay-300 inline-block text-lg font-semibold text-white bg-text px-8 py-4 rounded-full hover:bg-primary transition-colors duration-300"
+            >
+              Empieza gratis
+            </Link>
             <a
               href="#como-funciona"
               className="animate-hero-enter delay-400 inline-block text-sm text-muted hover:text-primary transition-colors duration-300 mt-4"
@@ -224,9 +134,8 @@ const BENEFITS = [
 ];
 
 function Benefits() {
-  const ref = useReveal();
   return (
-    <section className="py-28 px-6 sm:px-10" ref={ref}>
+    <RevealSection className="py-28 px-6 sm:px-10">
       <div className="max-w-6xl mx-auto">
         <div className="mb-16">
           <p className="reveal text-xs font-semibold tracking-[0.3em] text-primary uppercase mb-5">
@@ -253,28 +162,29 @@ function Benefits() {
           ))}
         </div>
       </div>
-    </section>
+    </RevealSection>
   );
 }
 
 function WhyGalia() {
-  const ref = useReveal();
   return (
-    <section className="py-28 px-6 sm:px-10 mesh-soft relative" ref={ref}>
+    <RevealSection className="py-28 px-6 sm:px-10 mesh-soft relative">
       <div className="max-w-3xl mx-auto text-center">
         <p className="reveal text-xs font-semibold tracking-[0.3em] text-primary uppercase mb-5">
           ¿Por qué &ldquo;Galia&rdquo;?
         </p>
         <h2 className="reveal reveal-delay-1 font-serif text-[clamp(1.8rem,3.5vw,2.8rem)] text-text leading-[1.3] mb-8">
           Había un pequeño pueblo que resistía al imperio más grande del mundo.{" "}
-          <span className="text-primary italic">¿Su secreto? Estar unidos.</span>
+          <span className="text-primary italic">
+            ¿Su secreto? Estar unidos.
+          </span>
         </h2>
         <p className="reveal reveal-delay-2 text-lg text-muted leading-relaxed max-w-2xl mx-auto">
           Galia nace de esa idea: las parejas que se cuidan cada día son
           imparables. No hace falta ser perfectos — hace falta ser equipo.
         </p>
       </div>
-    </section>
+    </RevealSection>
   );
 }
 
@@ -306,9 +216,8 @@ const FEATURES = [
 ];
 
 function Features() {
-  const ref = useReveal();
   return (
-    <section className="py-28 px-6 sm:px-10" id="features" ref={ref}>
+    <RevealSection className="py-28 px-6 sm:px-10" id="features">
       <div className="max-w-6xl mx-auto">
         <div className="mb-20">
           <p className="reveal text-xs font-semibold tracking-[0.3em] text-primary uppercase mb-5">
@@ -340,22 +249,22 @@ function Features() {
           ))}
         </div>
       </div>
-    </section>
+    </RevealSection>
   );
 }
 
 const STEPS = [
   {
     number: "01",
-    title: "Descargad Galia",
+    title: "Crea tu cuenta",
     description:
-      "Disponible en iOS y Android. Cuenta creada en 30 segundos.",
+      "Regístrate gratis en 30 segundos. Solo necesitas un email.",
   },
   {
     number: "02",
     title: "Invita a tu pareja",
     description:
-      "Le envías un código y listo. Solo necesitáis un móvil cada uno.",
+      "Le envías un código y listo. Solo necesitáis un navegador cada uno.",
   },
   {
     number: "03",
@@ -366,12 +275,10 @@ const STEPS = [
 ];
 
 function HowItWorks() {
-  const ref = useReveal();
   return (
-    <section
+    <RevealSection
       className="py-28 px-6 sm:px-10 mesh-soft relative"
       id="como-funciona"
-      ref={ref}
     >
       <div className="max-w-5xl mx-auto">
         <div className="text-center mb-20">
@@ -408,7 +315,7 @@ function HowItWorks() {
           ))}
         </div>
       </div>
-    </section>
+    </RevealSection>
   );
 }
 
@@ -439,37 +346,9 @@ const FAQS = [
   },
 ];
 
-function FaqItem({ q, a }: { q: string; a: string }) {
-  const [open, setOpen] = useState(false);
-
-  return (
-    <div className="border-b border-border/40">
-      <button
-        onClick={() => setOpen(!open)}
-        className="w-full flex items-center justify-between py-6 text-left group"
-      >
-        <span className="font-serif text-lg text-text group-hover:text-primary transition-colors duration-200 pr-4">
-          {q}
-        </span>
-        <span
-          className={`text-primary text-xl shrink-0 transition-transform duration-300 ${open ? "rotate-45" : ""}`}
-        >
-          +
-        </span>
-      </button>
-      <div
-        className={`overflow-hidden transition-all duration-400 ${open ? "max-h-60 pb-6" : "max-h-0"}`}
-      >
-        <p className="text-muted leading-relaxed pr-12">{a}</p>
-      </div>
-    </div>
-  );
-}
-
 function FAQ() {
-  const ref = useReveal();
   return (
-    <section className="py-28 px-6 sm:px-10" ref={ref}>
+    <RevealSection className="py-28 px-6 sm:px-10">
       <div className="max-w-3xl mx-auto">
         <div className="text-center mb-16">
           <p className="reveal text-xs font-semibold tracking-[0.3em] text-primary uppercase mb-5">
@@ -481,22 +360,20 @@ function FAQ() {
         </div>
 
         <div className="reveal reveal-delay-2">
-          {FAQS.map((faq) => (
-            <FaqItem key={faq.q} q={faq.q} a={faq.a} />
+          {FAQS.map((faq, i) => (
+            <FaqItem key={faq.q} q={faq.q} a={faq.a} id={`faq-${i}`} />
           ))}
         </div>
       </div>
-    </section>
+    </RevealSection>
   );
 }
 
 function FinalCTA() {
-  const ref = useReveal();
   return (
-    <section
+    <RevealSection
       className="py-36 px-6 sm:px-10 mesh-soft relative"
       id="descargar"
-      ref={ref}
     >
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-primary/6 rounded-full blur-[100px] pointer-events-none" />
 
@@ -509,12 +386,14 @@ function FinalCTA() {
           Las mejores relaciones no son las perfectas — son las que se cuidan
           cada día.
         </p>
-        <WaitlistForm className="reveal reveal-delay-2 max-w-lg mx-auto" />
-        <p className="reveal reveal-delay-3 text-light text-sm mt-6">
-          Próximamente en App Store y Google Play.
-        </p>
+        <Link
+          href="/signup"
+          className="reveal reveal-delay-2 inline-block text-lg font-semibold text-white bg-text px-8 py-4 rounded-full hover:bg-primary transition-colors duration-300"
+        >
+          Empieza gratis
+        </Link>
       </div>
-    </section>
+    </RevealSection>
   );
 }
 

@@ -31,6 +31,14 @@ export default function JoinPairScreen() {
       return;
     }
 
+    const { data: { user } } = await supabase.auth.getUser();
+    if (user) {
+      await supabase
+        .from("profiles")
+        .update({ onboarding_completed: true })
+        .eq("id", user.id);
+    }
+
     Alert.alert("Paired!", "You are now connected with your partner.", [
       { text: "OK", onPress: () => router.replace("/(tabs)") },
     ]);

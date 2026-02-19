@@ -8,7 +8,9 @@ import {
   TextInput,
   Alert,
 } from "react-native";
+import { router } from "expo-router";
 import { supabase } from "../../lib/supabase";
+import { TabHeader } from "../../components/TabHeader";
 
 type Step = "rating" | "emotions" | "influences" | "text" | "done";
 
@@ -37,7 +39,6 @@ export default function PulseScreen() {
   >([]);
   const [freeText, setFreeText] = useState("");
   const [loading, setLoading] = useState(false);
-  const [todayDone, setTodayDone] = useState(false);
 
   useEffect(() => {
     loadCatalogs();
@@ -59,17 +60,16 @@ export default function PulseScreen() {
     } = await supabase.auth.getUser();
     if (!user) return;
 
-    const today = new Date().toISOString().split("T")[0];
+    const today = new Date().toLocaleDateString("en-CA");
     const { data } = await supabase
       .from("pulse_entries")
       .select("id")
       .eq("user_id", user.id)
-      .gte("created_at", `${today}T00:00:00`)
-      .lte("created_at", `${today}T23:59:59`)
+      .eq("pulse_date", today)
       .limit(1);
 
     if (data && data.length > 0) {
-      setTodayDone(true);
+
       setStep("done");
     }
   }
@@ -110,7 +110,10 @@ export default function PulseScreen() {
     const {
       data: { user },
     } = await supabase.auth.getUser();
-    if (!user) return;
+    if (!user) {
+      setLoading(false);
+      return;
+    }
 
     const { data: profile } = await supabase
       .from("profiles")
@@ -171,7 +174,6 @@ export default function PulseScreen() {
     }
 
     setLoading(false);
-    setTodayDone(true);
     setStep("done");
   }
 
@@ -219,9 +221,7 @@ export default function PulseScreen() {
   if (step === "done") {
     return (
       <View style={styles.container}>
-        <View style={styles.header}>
-          <Text style={styles.brand}>GALIA</Text>
-        </View>
+        <TabHeader />
         <View style={styles.doneContent}>
           <Text style={styles.doneEmoji}>✨</Text>
           <Text style={styles.doneTitle}>Pulse recorded</Text>
@@ -236,9 +236,7 @@ export default function PulseScreen() {
   if (step === "rating") {
     return (
       <View style={styles.container}>
-        <View style={styles.header}>
-          <Text style={styles.brand}>GALIA</Text>
-        </View>
+        <TabHeader />
         {renderDots()}
         <View style={styles.content}>
           <Text style={styles.title}>Your Pulse</Text>
@@ -279,9 +277,7 @@ export default function PulseScreen() {
   if (step === "emotions") {
     return (
       <View style={styles.container}>
-        <View style={styles.header}>
-          <Text style={styles.brand}>GALIA</Text>
-        </View>
+        <TabHeader />
         {renderDots()}
         <ScrollView
           style={styles.scrollContent}
@@ -332,9 +328,7 @@ export default function PulseScreen() {
   if (step === "influences") {
     return (
       <View style={styles.container}>
-        <View style={styles.header}>
-          <Text style={styles.brand}>GALIA</Text>
-        </View>
+        <TabHeader />
         {renderDots()}
         <ScrollView
           style={styles.scrollContent}

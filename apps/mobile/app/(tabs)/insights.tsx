@@ -7,7 +7,9 @@ import {
   ScrollView,
   ActivityIndicator,
 } from "react-native";
+import { router } from "expo-router";
 import { supabase } from "../../lib/supabase";
+import { TabHeader } from "../../components/TabHeader";
 
 type ViewMode = "me" | "partner" | "us";
 
@@ -62,6 +64,7 @@ export default function InsightsScreen() {
   const [partnerId, setPartnerId] = useState<string | null>(null);
   const [relationshipId, setRelationshipId] = useState<string | null>(null);
   const [hasData, setHasData] = useState(false);
+  const [noPair, setNoPair] = useState(false);
 
   useEffect(() => {
     loadUserContext();
@@ -87,6 +90,7 @@ export default function InsightsScreen() {
       .single();
 
     if (!profile?.relationship_id) {
+      setNoPair(true);
       setLoading(false);
       return;
     }
@@ -100,7 +104,13 @@ export default function InsightsScreen() {
       .neq("id", user.id)
       .single();
 
-    if (partner) setPartnerId(partner.id);
+    if (!partner) {
+      setNoPair(true);
+      setLoading(false);
+      return;
+    }
+
+    setPartnerId(partner.id);
   }
 
   async function loadInsights() {
@@ -243,15 +253,38 @@ export default function InsightsScreen() {
     );
   }
 
+  if (noPair) {
+    return (
+      <View style={styles.centered}>
+        <View style={styles.noPairCircle}>
+          <Text style={styles.noPairEmoji}>💑</Text>
+        </View>
+        <Text style={styles.noPairTitle}>Pair up first</Text>
+        <Text style={styles.noPairSubtitle}>
+          Connect with your partner to see shared insights.
+        </Text>
+        <View style={styles.noPairActions}>
+          <Pressable
+            style={styles.noPairBtn}
+            onPress={() => router.push("/pair/create")}
+          >
+            <Text style={styles.noPairBtnText}>Invite my partner</Text>
+          </Pressable>
+          <Pressable onPress={() => router.push("/pair/join")}>
+            <Text style={styles.noPairLink}>I have a code</Text>
+          </Pressable>
+        </View>
+      </View>
+    );
+  }
+
   return (
     <ScrollView
       style={styles.container}
       contentContainerStyle={styles.scrollContent}
       showsVerticalScrollIndicator={false}
     >
-      <View style={styles.header}>
-        <Text style={styles.brand}>GALIA</Text>
-      </View>
+      <TabHeader />
 
       <Text style={styles.title}>Insights</Text>
       <Text style={styles.subtitle}>This week</Text>
@@ -646,5 +679,50 @@ const styles = StyleSheet.create({
     color: "#888",
     textAlign: "center",
     lineHeight: 22,
+  },
+  noPairCircle: {
+    width: 96,
+    height: 96,
+    borderRadius: 48,
+    backgroundColor: "#fff",
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 20,
+  },
+  noPairEmoji: {
+    fontSize: 48,
+  },
+  noPairTitle: {
+    fontSize: 24,
+    fontWeight: "300",
+    color: "#E8927C",
+    marginBottom: 8,
+  },
+  noPairSubtitle: {
+    fontSize: 15,
+    color: "#888",
+    textAlign: "center",
+    lineHeight: 22,
+  },
+  noPairActions: {
+    marginTop: 28,
+    gap: 14,
+    width: "100%",
+  },
+  noPairBtn: {
+    backgroundColor: "#E8927C",
+    paddingVertical: 16,
+    borderRadius: 12,
+    alignItems: "center",
+  },
+  noPairBtnText: {
+    color: "#fff",
+    fontSize: 17,
+    fontWeight: "600",
+  },
+  noPairLink: {
+    color: "#999",
+    fontSize: 15,
+    textAlign: "center",
   },
 });

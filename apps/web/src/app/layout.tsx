@@ -24,6 +24,7 @@ export const metadata: Metadata = {
     type: "website",
     locale: "es_ES",
     siteName: "Galia",
+    images: [{ url: "/og.png", width: 1200, height: 630, alt: "Galia" }],
   },
   twitter: {
     card: "summary_large_image",

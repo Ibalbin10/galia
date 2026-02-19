@@ -46,12 +46,21 @@ export default function CreatePairScreen() {
   }
 
   async function handleShare() {
-    await Share.share({
-      message: `Join me on Galia! Use this code to pair: ${code}`,
-    });
+    try {
+      await Share.share({
+        message: `Join me on Galia! Use this code to pair: ${code}`,
+      });
+    } catch (_) {}
   }
 
-  function handleContinue() {
+  async function handleContinue() {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (user) {
+      await supabase
+        .from("profiles")
+        .update({ onboarding_completed: true })
+        .eq("id", user.id);
+    }
     router.replace("/(tabs)");
   }
 

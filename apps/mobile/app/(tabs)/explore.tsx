@@ -11,6 +11,7 @@ import {
 } from "react-native";
 import { router } from "expo-router";
 import { supabase } from "../../lib/supabase";
+import { TabHeader } from "../../components/TabHeader";
 
 interface DailyQuestion {
   id: string;
@@ -102,7 +103,13 @@ export default function ExploreScreen() {
       .neq("id", user.id)
       .single();
 
-    if (partner) setPartnerName(partner.display_name);
+    if (!partner) {
+      setNoPair(true);
+      setLoading(false);
+      return;
+    }
+
+    setPartnerName(partner.display_name);
 
     const today = new Date().toISOString().split("T")[0];
 
@@ -230,6 +237,17 @@ export default function ExploreScreen() {
         <Text style={styles.noPairSubtitle}>
           Connect with your partner to start exploring together.
         </Text>
+        <View style={styles.noPairActions}>
+          <Pressable
+            style={styles.noPairBtn}
+            onPress={() => router.push("/pair/create")}
+          >
+            <Text style={styles.noPairBtnText}>Invite my partner</Text>
+          </Pressable>
+          <Pressable onPress={() => router.push("/pair/join")}>
+            <Text style={styles.noPairLink}>I have a code</Text>
+          </Pressable>
+        </View>
       </View>
     );
   }
@@ -244,9 +262,7 @@ export default function ExploreScreen() {
       contentContainerStyle={styles.scrollContent}
       showsVerticalScrollIndicator={false}
     >
-      <View style={styles.header}>
-        <Text style={styles.brand}>GALIA</Text>
-      </View>
+      <TabHeader />
 
       <Text style={styles.title}>Explore</Text>
 
@@ -599,5 +615,26 @@ const styles = StyleSheet.create({
     color: "#888",
     textAlign: "center",
     lineHeight: 22,
+  },
+  noPairActions: {
+    marginTop: 28,
+    gap: 14,
+    width: "100%",
+  },
+  noPairBtn: {
+    backgroundColor: "#E8927C",
+    paddingVertical: 16,
+    borderRadius: 12,
+    alignItems: "center",
+  },
+  noPairBtnText: {
+    color: "#fff",
+    fontSize: 17,
+    fontWeight: "600",
+  },
+  noPairLink: {
+    color: "#999",
+    fontSize: 15,
+    textAlign: "center",
   },
 });

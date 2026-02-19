@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { View, Text, Pressable, StyleSheet } from "react-native";
 import { router } from "expo-router";
+import { supabase } from "../../lib/supabase";
 
 const OPTIONS = [
   { label: "Improve communication", value: "communication" },
@@ -13,8 +14,15 @@ const OPTIONS = [
 export default function MotivationScreen() {
   const [selected, setSelected] = useState<string | null>(null);
 
-  function handleNext() {
+  async function handleNext() {
     if (!selected) return;
+    const { data: { user } } = await supabase.auth.getUser();
+    if (user) {
+      await supabase
+        .from("profiles")
+        .update({ onboarding_data: { motivation: selected } })
+        .eq("id", user.id);
+    }
     router.push("/(onboarding)/reminder");
   }
 

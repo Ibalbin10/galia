@@ -58,7 +58,10 @@ export default function RootLayout() {
       .eq("id", session.user.id)
       .single()
       .then(({ data, error }) => {
-        if (error) return;
+        if (error) {
+          setOnboardingDone(false);
+          return;
+        }
         setOnboardingDone(data?.onboarding_completed ?? false);
       });
   }
@@ -97,6 +100,8 @@ export default function RootLayout() {
       <Stack.Screen name="(auth)" />
       <Stack.Screen name="(onboarding)" />
       <Stack.Screen name="(tabs)" />
+      <Stack.Screen name="pair/create" options={{ presentation: "modal" }} />
+      <Stack.Screen name="pair/join" options={{ presentation: "modal" }} />
     </Stack>
   );
 }

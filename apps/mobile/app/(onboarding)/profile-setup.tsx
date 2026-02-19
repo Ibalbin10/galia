@@ -25,7 +25,6 @@ export default function ProfileSetupScreen() {
       .from("profiles")
       .update({
         display_name: displayName.trim(),
-        onboarding_completed: true,
       })
       .eq("id", user.id);
 
