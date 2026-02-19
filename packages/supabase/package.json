@@ -1,0 +1,18 @@
+{
+  "name": "@galia/supabase",
+  "private": true,
+  "version": "0.0.0",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "clean": "rm -rf dist"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2"
+  },
+  "devDependencies": {
+    "@galia/typescript-config": "workspace:*",
+    "typescript": "^5.7"
+  }
+}

@@ -1,0 +1,38 @@
+node_modules/
+.next/
+dist/
+.turbo/
+.expo/
+web-build/
+*.tsbuildinfo
+
+# env files
+.env
+.env.local
+.env.*.local
+apps/mobile/.env
+apps/web/.env.local
+
+# native builds
+ios/
+android/
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.pem
+
+# OS
+.DS_Store
+Thumbs.db
+
+# debug
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+
+# lock files are committed (pnpm-lock.yaml)
+# but not others
+package-lock.json
+yarn.lock

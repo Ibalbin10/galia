@@ -1,0 +1,15 @@
+{
+  "name": "@galia/shared",
+  "private": true,
+  "version": "0.0.0",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "clean": "rm -rf dist"
+  },
+  "devDependencies": {
+    "@galia/typescript-config": "workspace:*",
+    "typescript": "^5.7"
+  }
+}
