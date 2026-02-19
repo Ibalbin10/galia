@@ -14,7 +14,7 @@ interface Game {
 
 interface GameItem {
   id: string;
-  question: string;
+  question_text: string;
   options: string[];
   sort_order: number;
 }
@@ -284,7 +284,7 @@ export default function GamePage() {
 
         <div className="flex-1 flex flex-col items-center justify-center gap-6">
           <h2 className="font-serif text-2xl text-text font-light text-center">
-            {currentItem.question}
+            {currentItem.question_text}
           </h2>
 
           <div className="w-full max-w-sm space-y-3">
@@ -394,7 +394,7 @@ export default function GamePage() {
           {breakdown.map(({ item, myOwn, myGuess, partnerOwn, partnerGuess, myGuessCorrect, partnerGuessCorrect }) => (
             <div key={item.id} className="bg-card rounded-xl border border-border p-4">
               <p className="font-serif text-sm font-semibold text-text mb-3">
-                {item.question}
+                {item.question_text}
               </p>
               <div className="grid grid-cols-2 gap-3 text-xs">
                 <div>

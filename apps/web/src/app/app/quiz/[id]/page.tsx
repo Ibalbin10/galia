@@ -22,7 +22,7 @@ interface Quiz {
 
 interface QuizItem {
   id: string;
-  statement: string;
+  statement_text: string;
   sort_order: number;
 }
 
@@ -230,7 +230,7 @@ export default function QuizPage() {
 
         <div className="flex-1 flex flex-col items-center justify-center">
           <h2 className="font-serif text-2xl text-text font-light text-center mb-10 max-w-lg">
-            {currentItem.statement}
+            {currentItem.statement_text}
           </h2>
 
           <div className="flex items-end justify-center gap-4 mb-4">
@@ -334,7 +334,7 @@ export default function QuizPage() {
               <div key={item.id} className="bg-card rounded-xl p-5 border border-border">
                 <div className="flex items-start justify-between mb-4">
                   <p className="text-sm text-text flex-1 pr-3">
-                    {item.statement}
+                    {item.statement_text}
                   </p>
                   <span
                     className={`text-xs font-semibold px-2.5 py-1 rounded-full whitespace-nowrap ${

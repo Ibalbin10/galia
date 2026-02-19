@@ -156,7 +156,7 @@ export default function HomePage() {
             {/* Vertical line */}
             {index < activities.length - 1 && (
               <div
-                className={`absolute left-[15px] top-8 w-0.5 h-[calc(100%+4px)] ${
+                className={`absolute -left-[25px] top-8 w-0.5 h-[calc(100%+4px)] ${
                   activity.completed ? "bg-accent-green" : "bg-border"
                 }`}
               />
@@ -164,7 +164,7 @@ export default function HomePage() {
 
             {/* Dot */}
             <div
-              className={`absolute left-0 top-4 w-8 h-8 rounded-full flex items-center justify-center border-2 z-10 text-sm font-semibold ${
+              className={`absolute -left-10 top-4 w-8 h-8 rounded-full flex items-center justify-center border-2 z-10 text-sm font-semibold ${
                 activity.completed
                   ? "bg-accent-green border-accent-green text-white"
                   : "bg-card border-border text-light"

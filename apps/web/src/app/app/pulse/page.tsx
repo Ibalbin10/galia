@@ -131,6 +131,9 @@ export default function PulsePage() {
       .single();
 
     if (error) {
+      if (error.code === "23505") {
+        setStep("done");
+      }
       setLoading(false);
       return;
     }
