@@ -247,7 +247,12 @@ export default function InsightsScreen() {
     <ScrollView
       style={styles.container}
       contentContainerStyle={styles.scrollContent}
+      showsVerticalScrollIndicator={false}
     >
+      <View style={styles.header}>
+        <Text style={styles.brand}>GALIA</Text>
+      </View>
+
       <Text style={styles.title}>Insights</Text>
       <Text style={styles.subtitle}>This week</Text>
 
@@ -283,31 +288,39 @@ export default function InsightsScreen() {
         </View>
       ) : (
         <>
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Weekly Pulse</Text>
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>Weekly Pulse</Text>
             <View style={styles.chartRow}>
-              {weekRatings.map((day, i) => (
-                <View key={day.day} style={styles.chartCol}>
-                  <View style={styles.barContainer}>
-                    {day.rating !== null ? (
-                      <View
-                        style={[
-                          styles.bar,
-                          {
-                            height: `${(day.rating / 5) * 100}%`,
-                            backgroundColor: ratingColor(day.rating),
-                          },
-                        ]}
-                      >
-                        <Text style={styles.barLabel}>{day.rating}</Text>
-                      </View>
-                    ) : (
-                      <View style={styles.barEmpty} />
-                    )}
+              {weekRatings.map((day, i) => {
+                const isToday =
+                  day.day === new Date().toISOString().split("T")[0];
+                return (
+                  <View key={day.day} style={styles.chartCol}>
+                    <View style={styles.barContainer}>
+                      {day.rating !== null ? (
+                        <View
+                          style={[
+                            styles.bar,
+                            {
+                              height: `${(day.rating / 5) * 100}%`,
+                              backgroundColor: ratingColor(day.rating),
+                            },
+                          ]}
+                        >
+                          <Text style={styles.barLabel}>{day.rating}</Text>
+                        </View>
+                      ) : (
+                        <View style={styles.barEmpty} />
+                      )}
+                    </View>
+                    <Text
+                      style={[styles.dayLabel, isToday && styles.dayLabelToday]}
+                    >
+                      {DAY_LABELS[i]}
+                    </Text>
                   </View>
-                  <Text style={styles.dayLabel}>{DAY_LABELS[i]}</Text>
-                </View>
-              ))}
+                );
+              })}
             </View>
           </View>
 
@@ -320,43 +333,55 @@ export default function InsightsScreen() {
               <Text style={styles.statValue}>
                 {avgRating !== null ? avgRating : "-"}
               </Text>
-              <Text style={styles.statLabel}>Avg Rating</Text>
+              <Text style={styles.statLabel}>Average</Text>
             </View>
           </View>
 
           {topEmotions.length > 0 && (
-            <View style={styles.section}>
-              <Text style={styles.sectionTitle}>Top Emotions</Text>
-              {topEmotions.map((em) => (
-                <View key={em.name} style={styles.listRow}>
-                  <Text style={styles.listEmoji}>{em.emoji}</Text>
-                  <Text style={styles.listName}>{em.name}</Text>
-                  <Text style={styles.listCount}>{em.count}x</Text>
-                </View>
-              ))}
+            <View style={styles.card}>
+              <Text style={styles.cardTitle}>Top Emotions</Text>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.emotionRow}
+              >
+                {topEmotions.map((em) => (
+                  <View key={em.name} style={styles.emotionItem}>
+                    <View style={styles.emotionCircle}>
+                      <Text style={styles.emotionEmoji}>{em.emoji}</Text>
+                    </View>
+                    <Text style={styles.emotionName}>{em.name}</Text>
+                    <Text style={styles.emotionCount}>{em.count}x</Text>
+                  </View>
+                ))}
+              </ScrollView>
             </View>
           )}
 
           {topInfluences.length > 0 && (
-            <View style={styles.section}>
-              <Text style={styles.sectionTitle}>Top Influences</Text>
+            <View style={styles.card}>
+              <Text style={styles.cardTitle}>Top Influences</Text>
               {topInfluences.map((inf) => {
                 const maxCount = topInfluences[0].count;
                 const pct = Math.round((inf.count / maxCount) * 100);
                 return (
-                  <View key={inf.name} style={styles.influenceRow}>
+                  <View key={inf.name} style={styles.influenceItem}>
                     <View style={styles.influenceHeader}>
-                      <Text style={styles.listName}>{inf.name}</Text>
+                      <Text style={styles.influenceName}>{inf.name}</Text>
                       <View style={styles.influenceBadges}>
                         {inf.positiveCount > 0 && (
-                          <Text style={styles.badgePos}>
-                            +{inf.positiveCount}
-                          </Text>
+                          <View style={styles.badgePos}>
+                            <Text style={styles.badgePosText}>
+                              ↑ {inf.positiveCount}
+                            </Text>
+                          </View>
                         )}
                         {inf.negativeCount > 0 && (
-                          <Text style={styles.badgeNeg}>
-                            -{inf.negativeCount}
-                          </Text>
+                          <View style={styles.badgeNeg}>
+                            <Text style={styles.badgeNegText}>
+                              ↓ {inf.negativeCount}
+                            </Text>
+                          </View>
                         )}
                       </View>
                     </View>
@@ -382,8 +407,8 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFF5F3",
   },
   scrollContent: {
-    paddingHorizontal: 24,
-    paddingTop: 60,
+    paddingHorizontal: 28,
+    paddingTop: 56,
     paddingBottom: 40,
   },
   centered: {
@@ -392,59 +417,77 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  header: {
+    alignItems: "center",
+    marginBottom: 24,
+  },
+  brand: {
+    fontSize: 12,
+    fontWeight: "600",
+    letterSpacing: 3,
+    color: "#E8927C",
+  },
   title: {
-    fontSize: 28,
-    fontWeight: "700",
-    color: "#333",
+    fontSize: 34,
+    fontWeight: "300",
+    color: "#E8927C",
     marginBottom: 4,
+    textAlign: "center",
   },
   subtitle: {
     fontSize: 15,
-    color: "#999",
-    marginBottom: 20,
+    color: "#888",
+    marginBottom: 24,
+    textAlign: "center",
   },
   toggleRow: {
     flexDirection: "row",
     backgroundColor: "#fff",
-    borderRadius: 12,
+    borderRadius: 28,
     padding: 4,
-    marginBottom: 24,
+    marginBottom: 28,
   },
   toggleBtn: {
     flex: 1,
     paddingVertical: 10,
     alignItems: "center",
-    borderRadius: 10,
+    borderRadius: 24,
   },
   toggleBtnActive: {
-    backgroundColor: "#E8927C",
+    backgroundColor: "#C9ADA1",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.08,
+    shadowRadius: 2,
+    elevation: 2,
   },
   toggleText: {
     fontSize: 14,
     fontWeight: "600",
-    color: "#999",
+    color: "#B0A8A4",
   },
   toggleTextActive: {
     color: "#fff",
   },
-  section: {
-    marginBottom: 24,
+  card: {
+    backgroundColor: "#fff",
+    borderRadius: 20,
+    padding: 20,
+    marginBottom: 16,
   },
-  sectionTitle: {
-    fontSize: 17,
+  cardTitle: {
+    fontSize: 14,
     fontWeight: "600",
-    color: "#333",
-    marginBottom: 12,
+    color: "#B0A8A4",
+    textTransform: "uppercase",
+    letterSpacing: 1,
+    marginBottom: 16,
   },
   chartRow: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "flex-end",
-    height: 140,
-    backgroundColor: "#fff",
-    borderRadius: 12,
-    padding: 12,
-    paddingBottom: 8,
+    height: 120,
   },
   chartCol: {
     flex: 1,
@@ -458,11 +501,11 @@ const styles = StyleSheet.create({
   },
   bar: {
     width: 28,
-    borderRadius: 6,
+    borderRadius: 8,
     alignItems: "center",
     justifyContent: "flex-end",
     paddingBottom: 4,
-    minHeight: 20,
+    minHeight: 24,
   },
   barLabel: {
     fontSize: 11,
@@ -472,63 +515,71 @@ const styles = StyleSheet.create({
   barEmpty: {
     width: 28,
     height: 4,
-    backgroundColor: "#E0D8D5",
+    backgroundColor: "#F0E8E5",
     borderRadius: 2,
   },
   dayLabel: {
     fontSize: 11,
-    color: "#999",
-    marginTop: 6,
+    color: "#B0A8A4",
+    marginTop: 8,
+  },
+  dayLabelToday: {
+    color: "#E8927C",
+    fontWeight: "700",
   },
   statsRow: {
     flexDirection: "row",
     gap: 12,
-    marginBottom: 24,
+    marginBottom: 16,
   },
   statCard: {
     flex: 1,
     backgroundColor: "#fff",
-    borderRadius: 12,
-    padding: 16,
+    borderRadius: 20,
+    padding: 20,
     alignItems: "center",
   },
   statValue: {
-    fontSize: 28,
-    fontWeight: "700",
+    fontSize: 32,
+    fontWeight: "300",
     color: "#E8927C",
   },
   statLabel: {
     fontSize: 13,
-    color: "#999",
+    color: "#B0A8A4",
     marginTop: 4,
   },
-  listRow: {
-    flexDirection: "row",
+  emotionRow: {
+    gap: 20,
+    paddingVertical: 4,
+  },
+  emotionItem: {
     alignItems: "center",
-    backgroundColor: "#fff",
-    borderRadius: 10,
-    padding: 12,
-    marginBottom: 8,
   },
-  listEmoji: {
-    fontSize: 22,
-    marginRight: 12,
+  emotionCircle: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: "#FFF5F3",
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 6,
   },
-  listName: {
-    flex: 1,
-    fontSize: 15,
-    color: "#333",
+  emotionEmoji: {
+    fontSize: 26,
   },
-  listCount: {
-    fontSize: 14,
+  emotionName: {
+    fontSize: 12,
+    color: "#888",
+    marginBottom: 2,
+  },
+  emotionCount: {
+    fontSize: 12,
     fontWeight: "600",
     color: "#E8927C",
   },
-  influenceRow: {
-    backgroundColor: "#fff",
-    borderRadius: 10,
-    padding: 12,
-    marginBottom: 8,
+  influenceItem: {
+    marginBottom: 14,
   },
   influenceHeader: {
     flexDirection: "row",
@@ -536,29 +587,35 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginBottom: 8,
   },
+  influenceName: {
+    fontSize: 15,
+    color: "#444",
+  },
   influenceBadges: {
     flexDirection: "row",
     gap: 6,
   },
   badgePos: {
+    backgroundColor: "#E8F5E9",
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 10,
+  },
+  badgePosText: {
     fontSize: 12,
     fontWeight: "600",
     color: "#4CAF50",
-    backgroundColor: "#E8F5E9",
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 8,
-    overflow: "hidden",
   },
   badgeNeg: {
+    backgroundColor: "#FFF0EC",
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 10,
+  },
+  badgeNegText: {
     fontSize: 12,
     fontWeight: "600",
     color: "#E8927C",
-    backgroundColor: "#FFF0EC",
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 8,
-    overflow: "hidden",
   },
   influenceBarBg: {
     height: 6,
@@ -579,14 +636,14 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   emptyTitle: {
-    fontSize: 22,
-    fontWeight: "700",
-    color: "#333",
+    fontSize: 24,
+    fontWeight: "300",
+    color: "#E8927C",
     marginBottom: 8,
   },
   emptySubtitle: {
-    fontSize: 16,
-    color: "#666",
+    fontSize: 15,
+    color: "#888",
     textAlign: "center",
     lineHeight: 22,
   },

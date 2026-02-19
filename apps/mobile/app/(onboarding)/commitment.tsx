@@ -4,11 +4,11 @@ import { router } from "expo-router";
 import { supabase } from "../../lib/supabase";
 
 const OPTIONS = [
-  { label: "1 min / día", value: "1min" },
-  { label: "5-10 min / día", value: "5-10min" },
-  { label: "10-30 min / día", value: "10-30min" },
-  { label: "30 min / día", value: "30min" },
-  { label: "+1 hora / día", value: "1hour+" },
+  { label: "< 3 min / day", value: "1min" },
+  { label: "3-10 min / day", value: "5-10min" },
+  { label: "10-30 min / day", value: "10-30min" },
+  { label: "30-60 min / day", value: "30min" },
+  { label: "> 1 hour / day", value: "1hour+" },
 ];
 
 export default function CommitmentScreen() {
@@ -35,22 +35,36 @@ export default function CommitmentScreen() {
     router.push("/(onboarding)/motivation");
   }
 
+  function handleSkip() {
+    router.push("/(onboarding)/motivation");
+  }
+
   return (
     <View style={styles.container}>
+      <View style={styles.header}>
+        <View style={styles.headerSpacer} />
+        <Text style={styles.brand}>GALIA</Text>
+        <Pressable onPress={handleSkip} style={styles.skipBtn}>
+          <Text style={styles.skipText}>Skip</Text>
+        </Pressable>
+      </View>
+
       <View style={styles.content}>
-        <Text style={styles.step}>1 / 4</Text>
         <Text style={styles.title}>Commitment</Text>
         <Text style={styles.subtitle}>
-          How much time will you spend on your relationship?
+          How much time will you spend on your relationship? This includes using
+          the app, having conversations with your partner, and spending quality
+          time together.
         </Text>
 
         <View style={styles.options}>
-          {OPTIONS.map((opt) => (
+          {OPTIONS.map((opt, i) => (
             <Pressable
               key={opt.value}
               style={[
                 styles.option,
                 selected === opt.value && styles.optionSelected,
+                i < OPTIONS.length - 1 && styles.optionBorder,
               ]}
               onPress={() => setSelected(opt.value)}
             >
@@ -62,22 +76,29 @@ export default function CommitmentScreen() {
               >
                 {opt.label}
               </Text>
+              {selected === opt.value && (
+                <View style={styles.radioOuter}>
+                  <View style={styles.radioInner} />
+                </View>
+              )}
             </Pressable>
           ))}
         </View>
 
         <Text style={styles.footnote}>
-          You can always change your goals later
+          YOU CAN ALWAYS CHANGE YOUR GOALS LATER
         </Text>
       </View>
 
-      <Pressable
-        style={[styles.button, !selected && styles.buttonDisabled]}
-        onPress={handleNext}
-        disabled={!selected}
-      >
-        <Text style={styles.buttonText}>Next</Text>
-      </Pressable>
+      <View style={styles.footer}>
+        <Pressable
+          style={[styles.button, !selected && styles.buttonDisabled]}
+          onPress={handleNext}
+          disabled={!selected}
+        >
+          <Text style={styles.buttonText}>Next</Text>
+        </Pressable>
+      </View>
     </View>
   );
 }
@@ -86,70 +107,120 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: "#FFF5F3",
-    paddingHorizontal: 24,
-    paddingTop: 80,
-    paddingBottom: 40,
-    justifyContent: "space-between",
+    paddingHorizontal: 28,
+    paddingTop: 56,
+    paddingBottom: 36,
   },
-  content: {},
-  step: {
+  header: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 24,
+  },
+  headerSpacer: {
+    width: 40,
+  },
+  brand: {
+    fontSize: 12,
+    fontWeight: "600",
+    letterSpacing: 3,
+    color: "#E8927C",
+  },
+  skipBtn: {
+    paddingVertical: 4,
+    paddingHorizontal: 8,
+  },
+  skipText: {
     fontSize: 14,
     color: "#999",
-    marginBottom: 8,
+    fontWeight: "500",
+  },
+  content: {
+    flex: 1,
+    alignItems: "center",
   },
   title: {
-    fontSize: 32,
-    fontWeight: "700",
+    fontSize: 34,
+    fontWeight: "300",
     color: "#E8927C",
-    marginBottom: 8,
+    marginBottom: 16,
+    textAlign: "center",
   },
   subtitle: {
-    fontSize: 16,
-    color: "#666",
+    fontSize: 15,
+    color: "#888",
     marginBottom: 32,
+    textAlign: "center",
     lineHeight: 22,
+    paddingHorizontal: 8,
   },
   options: {
-    gap: 12,
+    width: "100%",
   },
   option: {
-    backgroundColor: "#fff",
-    borderWidth: 1.5,
-    borderColor: "#E0D8D5",
-    borderRadius: 12,
-    paddingVertical: 16,
-    paddingHorizontal: 20,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingVertical: 18,
+    paddingHorizontal: 4,
+  },
+  optionBorder: {
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: "#D8D0CC",
   },
   optionSelected: {
-    borderColor: "#E8927C",
-    backgroundColor: "#FFF0EC",
+    backgroundColor: "transparent",
   },
   optionText: {
     fontSize: 16,
-    color: "#333",
+    color: "#444",
   },
   optionTextSelected: {
     color: "#E8927C",
     fontWeight: "600",
   },
+  radioOuter: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    borderWidth: 2,
+    borderColor: "#E8927C",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  radioInner: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: "#E8927C",
+  },
   footnote: {
-    fontSize: 13,
-    color: "#aaa",
+    fontSize: 11,
+    color: "#bbb",
     textAlign: "center",
-    marginTop: 20,
+    marginTop: 24,
+    letterSpacing: 1.5,
+  },
+  footer: {
+    paddingTop: 12,
   },
   button: {
-    backgroundColor: "#E8927C",
-    paddingVertical: 16,
-    borderRadius: 12,
+    backgroundColor: "#C9ADA1",
+    paddingVertical: 18,
+    borderRadius: 30,
     alignItems: "center",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
   },
   buttonDisabled: {
     opacity: 0.4,
   },
   buttonText: {
     color: "#fff",
-    fontSize: 17,
+    fontSize: 18,
     fontWeight: "600",
   },
 });
