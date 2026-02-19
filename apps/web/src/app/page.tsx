@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { createSupabaseBrowserClient } from "../lib/supabase";
 
 function useReveal() {
   const ref = useRef<HTMLDivElement>(null);
@@ -30,6 +31,72 @@ function useReveal() {
   return ref;
 }
 
+type WaitlistStatus = "idle" | "loading" | "success" | "error";
+
+function WaitlistForm({ className = "" }: { className?: string }) {
+  const [email, setEmail] = useState("");
+  const [status, setStatus] = useState<WaitlistStatus>("idle");
+  const [errorMsg, setErrorMsg] = useState("");
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    if (!email.trim()) return;
+
+    setStatus("loading");
+    const supabase = createSupabaseBrowserClient();
+
+    const { error } = await supabase.from("waitlist").insert({ email: email.trim().toLowerCase() });
+
+    if (error) {
+      if (error.code === "23505") {
+        setStatus("success");
+        return;
+      }
+      setErrorMsg("Algo ha ido mal. Inténtalo de nuevo.");
+      setStatus("error");
+      return;
+    }
+
+    setStatus("success");
+  }
+
+  if (status === "success") {
+    return (
+      <div className={`flex items-center gap-3 ${className}`}>
+        <div className="w-10 h-10 rounded-full bg-accent-green/15 flex items-center justify-center shrink-0">
+          <span className="text-accent-green text-lg">✓</span>
+        </div>
+        <p className="text-text font-medium">
+          Te avisaremos cuando Galia esté lista.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className={`flex flex-col sm:flex-row gap-3 ${className}`}>
+      <input
+        type="email"
+        required
+        placeholder="tu@email.com"
+        value={email}
+        onChange={(e) => { setEmail(e.target.value); setStatus("idle"); }}
+        className="flex-1 px-5 py-4 rounded-full border border-border bg-card text-text placeholder:text-light text-base focus:outline-none focus:border-primary transition-colors duration-200"
+      />
+      <button
+        type="submit"
+        disabled={status === "loading"}
+        className="bg-primary text-white px-8 py-4 rounded-full text-base font-semibold shadow-lg shadow-primary/20 hover:shadow-primary/30 hover:bg-primary-dark transition-all duration-300 disabled:opacity-50 shrink-0"
+      >
+        {status === "loading" ? "Enviando..." : "Únete a la lista"}
+      </button>
+      {status === "error" && (
+        <p className="text-red-500 text-sm sm:col-span-2">{errorMsg}</p>
+      )}
+    </form>
+  );
+}
+
 function Navbar() {
   return (
     <nav className="fixed top-0 left-0 right-0 z-50">
@@ -42,7 +109,7 @@ function Navbar() {
             href="#descargar"
             className="text-sm font-medium text-white bg-text px-5 py-2.5 rounded-full hover:bg-primary transition-colors duration-300"
           >
-            Descarga la app
+            Únete a la lista
           </a>
         </div>
       </div>
@@ -66,20 +133,13 @@ function Hero() {
               Conversaciones con sentido en 5 minutos al día. Preguntas, juegos
               e insights personalizados para vuestra relación, con Galia.
             </p>
-            <div className="animate-hero-enter delay-300 flex flex-wrap gap-4">
-              <a
-                href="#descargar"
-                className="bg-primary text-white px-8 py-4 rounded-full text-base font-semibold shadow-lg shadow-primary/20 hover:shadow-primary/30 hover:bg-primary-dark transition-all duration-300"
-              >
-                Descarga la app
-              </a>
-              <a
-                href="#como-funciona"
-                className="border border-border text-muted px-8 py-4 rounded-full text-base font-medium hover:border-primary hover:text-primary transition-colors duration-300"
-              >
-                Cómo funciona
-              </a>
-            </div>
+            <WaitlistForm className="animate-hero-enter delay-300 max-w-lg" />
+            <a
+              href="#como-funciona"
+              className="animate-hero-enter delay-400 inline-block text-sm text-muted hover:text-primary transition-colors duration-300 mt-4"
+            >
+              Cómo funciona ↓
+            </a>
           </div>
 
           <div className="animate-hero-enter delay-500 hidden lg:block relative">
@@ -449,27 +509,8 @@ function FinalCTA() {
           Las mejores relaciones no son las perfectas — son las que se cuidan
           cada día.
         </p>
-        <div className="reveal reveal-delay-2 flex flex-col sm:flex-row gap-4 justify-center">
-          <a
-            href="#"
-            className="bg-text text-white px-8 py-4 rounded-full text-base font-semibold flex items-center justify-center gap-3 hover:bg-primary transition-colors duration-300"
-          >
-            <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.8-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z" />
-            </svg>
-            App Store
-          </a>
-          <a
-            href="#"
-            className="bg-text text-white px-8 py-4 rounded-full text-base font-semibold flex items-center justify-center gap-3 hover:bg-primary transition-colors duration-300"
-          >
-            <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M3.18 23.67c-.42-.24-.68-.67-.68-1.17V1.5c0-.5.26-.93.68-1.17L14.1 12 3.18 23.67zM15.05 12.94L5.38 22.62l12.87-7.43-3.2-2.25zm3.92-2.25L16 9.06l3.2-2.25c.75.43.75 1.5 0 1.93l-.23.13v1.82zM5.38 1.38l9.67 9.68 3.2-2.25L5.38 1.38z" />
-            </svg>
-            Google Play
-          </a>
-        </div>
-        <p className="reveal reveal-delay-3 text-light text-sm mt-8">
+        <WaitlistForm className="reveal reveal-delay-2 max-w-lg mx-auto" />
+        <p className="reveal reveal-delay-3 text-light text-sm mt-6">
           Próximamente en App Store y Google Play.
         </p>
       </div>
