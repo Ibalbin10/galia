@@ -48,8 +48,9 @@ export default function GamePage() {
   const [partnerResponse, setPartnerResponse] = useState<GameResponse | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
   const [relationshipId, setRelationshipId] = useState<string | null>(null);
-  const [partnerName, setPartnerName] = useState("Pareja");
+  const [partnerName, setPartnerName] = useState("Partner");
   const [selectedOption, setSelectedOption] = useState<number | null>(null);
+  const [submitError, setSubmitError] = useState("");
 
   const loadGame = useCallback(async () => {
     const {
@@ -146,6 +147,7 @@ export default function GamePage() {
   ) {
     if (!userId || !relationshipId) return;
     setScreen("submitting");
+    setSubmitError("");
 
     const { error } = await supabase.from("game_responses").insert({
       game_id: id,
@@ -156,6 +158,7 @@ export default function GamePage() {
     });
 
     if (error) {
+      setSubmitError("Something went wrong. Please try again.");
       setScreen("guess");
       return;
     }
@@ -186,9 +189,9 @@ export default function GamePage() {
   if (!game) {
     return (
       <div className="flex flex-col items-center justify-center py-24">
-        <p className="text-muted mb-4">Juego no encontrado</p>
+        <p className="text-muted mb-4">Game not found</p>
         <Link href="/app/explore" className="text-primary text-sm underline">
-          Volver a explorar
+          Back to explore
         </Link>
       </div>
     );
@@ -204,20 +207,20 @@ export default function GamePage() {
     const steps =
       game.game_type === "you_or_me"
         ? [
-            "Responde cada pregunta sobre ti",
-            "Adivina qué respondió tu pareja",
-            "Descubre cuánto os conocéis",
+            "Answer each question about yourself",
+            "Guess what your partner answered",
+            "Find out how well you know each other",
           ]
         : game.game_type === "multiple_choice"
           ? [
-              "Responde 5 preguntas sobre ti",
-              "Adivina las respuestas de tu pareja",
-              "Compara y descubre lo que os une",
+              "Answer 5 questions about yourself",
+              "Guess your partner's answers",
+              "Compare and discover what connects you",
             ]
           : [
-              "Responde cada pregunta con honestidad",
-              "Adivina las respuestas de tu pareja",
-              "Comparad y descubrid sorpresas",
+              "Answer each question honestly",
+              "Guess your partner's answers",
+              "Compare and discover surprises",
             ];
 
     return (
@@ -226,7 +229,7 @@ export default function GamePage() {
           href="/app/explore"
           className="self-start text-muted mb-8 hover:text-text transition-colors text-sm"
         >
-          &larr; Volver
+          &larr; Back
         </Link>
         <span className="text-6xl mb-6">{emoji}</span>
         <h1 className="font-serif text-3xl text-primary font-light mb-3 text-center">
@@ -255,7 +258,7 @@ export default function GamePage() {
           }}
           className="w-full max-w-sm bg-button text-white py-4 rounded-full text-lg font-semibold hover:opacity-90 transition-opacity"
         >
-          Empezar juego
+          Start game
         </button>
       </div>
     );
@@ -273,7 +276,7 @@ export default function GamePage() {
           href="/app/explore"
           className="self-start text-muted mb-4 hover:text-text transition-colors text-sm"
         >
-          &larr; Volver
+          &larr; Back
         </Link>
 
         <div className="flex justify-between text-xs text-muted mb-1">
@@ -289,7 +292,7 @@ export default function GamePage() {
 
         {screen === "guess" && (
           <p className="text-center text-sm font-medium text-accent-green mb-2">
-            Adivina la respuesta de {partnerName}
+            Guess {partnerName}'s answer
           </p>
         )}
 
@@ -314,14 +317,15 @@ export default function GamePage() {
             ))}
           </div>
 
+          {submitError && <p className="text-red-500 text-sm text-center mb-3">{submitError}</p>}
           <button
             onClick={handleNext}
             disabled={selectedOption === null}
             className="w-full max-w-sm bg-button text-white py-4 rounded-full text-lg font-semibold hover:opacity-90 transition-opacity disabled:opacity-40 mt-4"
           >
             {screen === "guess" && currentIndex === items.length - 1
-              ? "Enviar"
-              : "Siguiente"}
+              ? "Submit"
+              : "Next"}
           </button>
         </div>
       </div>
@@ -333,10 +337,10 @@ export default function GamePage() {
       <div className="flex flex-col items-center justify-center py-24">
         <span className="text-6xl mb-6">{"\u23F3"}</span>
         <h1 className="font-serif text-3xl text-primary font-light mb-3">
-          ¡Juego enviado!
+          Game submitted!
         </h1>
         <p className="text-muted text-center max-w-sm mb-10">
-          Esperando a que {partnerName} termine. Vuelve pronto.
+          Waiting for {partnerName} to finish. Check back soon.
         </p>
         <button
           onClick={() => {
@@ -345,10 +349,10 @@ export default function GamePage() {
           }}
           className="border-2 border-border text-text px-8 py-3 rounded-full font-semibold hover:border-primary/40 transition-colors mb-4"
         >
-          Actualizar
+          Refresh
         </button>
         <Link href="/app/explore" className="text-sm text-muted underline">
-          Volver a explorar
+          Back to explore
         </Link>
       </div>
     );
@@ -379,16 +383,16 @@ export default function GamePage() {
           href="/app/explore"
           className="text-muted mb-6 inline-block hover:text-text transition-colors text-sm"
         >
-          &larr; Volver
+          &larr; Back
         </Link>
 
         <h1 className="font-serif text-3xl text-primary font-light text-center mb-6">
-          Resultados
+          Results
         </h1>
 
         <div className="flex justify-center gap-4 mb-8">
           <div className="bg-card rounded-xl px-6 py-4 text-center">
-            <span className="text-xs text-muted block">Tú</span>
+            <span className="text-xs text-muted block">You</span>
             <span className="font-serif text-3xl font-bold text-text">
               {myScore}/{items.length}
             </span>
@@ -409,15 +413,15 @@ export default function GamePage() {
               </p>
               <div className="grid grid-cols-2 gap-3 text-xs">
                 <div>
-                  <p className="text-muted mb-1">Tu respuesta</p>
+                  <p className="text-muted mb-1">Your answer</p>
                   <p className="text-text">{item.options[myOwn] ?? "\u2014"}</p>
                 </div>
                 <div>
-                  <p className="text-muted mb-1">Respuesta de {partnerName}</p>
+                  <p className="text-muted mb-1">{partnerName}'s answer</p>
                   <p className="text-text">{item.options[partnerOwn] ?? "\u2014"}</p>
                 </div>
                 <div>
-                  <p className="text-muted mb-1">Tu predicción</p>
+                  <p className="text-muted mb-1">Your guess</p>
                   <p className="text-text">
                     {item.options[myGuess] ?? "\u2014"}{" "}
                     <span className={myGuessCorrect ? "text-accent-green" : "text-red-500"}>
@@ -426,7 +430,7 @@ export default function GamePage() {
                   </p>
                 </div>
                 <div>
-                  <p className="text-muted mb-1">Predicción de {partnerName}</p>
+                  <p className="text-muted mb-1">{partnerName}'s guess</p>
                   <p className="text-text">
                     {item.options[partnerGuess] ?? "\u2014"}{" "}
                     <span className={partnerGuessCorrect ? "text-accent-green" : "text-red-500"}>

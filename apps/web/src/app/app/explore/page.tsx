@@ -44,15 +44,15 @@ const CATEGORY_EMOJI: Record<string, string> = {
 };
 
 const CATEGORY_LABELS: Record<string, string> = {
-  gratitude: "Gratitud",
-  communication: "Comunicación",
-  conflict: "Conflicto",
-  love_languages: "Lenguajes del amor",
-  future: "Futuro",
-  fun: "Diversión",
-  intimacy: "Intimidad",
-  connection: "Conexión",
-  growth: "Crecimiento",
+  gratitude: "Gratitude",
+  communication: "Communication",
+  conflict: "Conflict",
+  love_languages: "Love Languages",
+  future: "Future",
+  fun: "Fun",
+  intimacy: "Intimacy",
+  connection: "Connection",
+  growth: "Growth",
 };
 
 export default function ExplorePage() {
@@ -167,10 +167,10 @@ export default function ExplorePage() {
   return (
     <div>
       <h1 className="font-serif text-3xl text-primary font-light text-center mb-1">
-        Explorar
+        Explore
       </h1>
       <p className="text-sm text-light text-center mb-6">
-        Conoce mejor a tu pareja de forma divertida
+        Learn more about your partner in a fun way
       </p>
 
       {/* Section tabs */}
@@ -185,7 +185,7 @@ export default function ExplorePage() {
                 : "text-muted hover:text-text"
             }`}
           >
-            {s === "quizzes" ? "Quizzes" : s === "games" ? "Juegos" : "Preguntas"}
+            {s === "quizzes" ? "Quizzes" : s === "games" ? "Games" : "Questions"}
           </button>
         ))}
       </div>
@@ -202,7 +202,7 @@ export default function ExplorePage() {
                 : "bg-card text-muted hover:text-text"
             }`}
           >
-            {f === "all" ? "Todos" : f === "unanswered" ? "Pendientes" : "Hechos"}
+            {f === "all" ? "All" : f === "unanswered" ? "Unanswered" : "Done"}
           </button>
         ))}
       </div>
@@ -211,7 +211,7 @@ export default function ExplorePage() {
       {section === "quizzes" && (
         <div className="space-y-2">
           {filteredQuizzes.length === 0 && (
-            <p className="text-center text-light py-8">No hay quizzes</p>
+            <p className="text-center text-light py-8">No quizzes yet</p>
           )}
           {filteredQuizzes.map((quiz) => (
             <Link
@@ -242,7 +242,7 @@ export default function ExplorePage() {
       {section === "games" && (
         <div className="space-y-2">
           {filteredGames.length === 0 && (
-            <p className="text-center text-light py-8">No hay juegos</p>
+            <p className="text-center text-light py-8">No games yet</p>
           )}
           {filteredGames.map((game) => (
             <Link
@@ -255,7 +255,7 @@ export default function ExplorePage() {
               </span>
               <div className="flex-1">
                 <span className="inline-block text-[11px] font-semibold text-light bg-bg px-2 py-0.5 rounded mb-1">
-                  Juego
+                  Game
                 </span>
                 <p className="font-semibold text-text">{game.title}</p>
               </div>
@@ -273,7 +273,7 @@ export default function ExplorePage() {
       {section === "questions" && (
         <div className="space-y-6">
           {Object.keys(questionsByCategory).length === 0 && (
-            <p className="text-center text-light py-8">No hay preguntas</p>
+            <p className="text-center text-light py-8">No questions yet</p>
           )}
           {Object.entries(questionsByCategory).map(([category, qs]) => (
             <div key={category}>
@@ -283,9 +283,10 @@ export default function ExplorePage() {
               </p>
               <div className="space-y-1.5">
                 {qs.map((q) => (
-                  <div
+                  <Link
                     key={q.id}
-                    className="flex items-center bg-card rounded-xl p-3.5"
+                    href={`/app/question/${q.id}`}
+                    className="flex items-center bg-card rounded-xl p-3.5 hover:shadow-md transition-shadow"
                   >
                     <p className="flex-1 text-sm text-text leading-relaxed">
                       {q.question_text}
@@ -295,7 +296,7 @@ export default function ExplorePage() {
                         {"\u2713"}
                       </span>
                     )}
-                  </div>
+                  </Link>
                 ))}
               </div>
             </div>

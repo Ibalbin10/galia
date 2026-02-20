@@ -88,7 +88,7 @@ export default function HomePage() {
       {
         key: "pulse",
         title: "Pulse",
-        subtitle: "Check-in emocional diario",
+        subtitle: "Daily emotional check-in",
         emoji: "\u{1F493}",
         completed: pulseCompleted,
         href: "/app/pulse",
@@ -96,27 +96,27 @@ export default function HomePage() {
       {
         key: "quiz",
         title: dailyQuiz?.title ?? "Quiz",
-        subtitle: "Quiz de compatibilidad",
+        subtitle: "Compatibility quiz",
         emoji: "\u{1F4DD}",
         completed: quizCompleted,
         href: dailyQuiz ? `/app/quiz/${dailyQuiz.id}` : "#",
       },
       {
         key: "question",
-        title: "Pregunta del día",
+        title: "Question of the day",
         subtitle:
-          (questionRes.data?.[0]?.question_text?.slice(0, 50) ?? "Responded juntos") + "...",
+          (questionRes.data?.[0]?.question_text?.slice(0, 50) ?? "Answer together") + "...",
         emoji: "\u{1F4AC}",
         completed: questionCompleted,
         href: "/app/question",
       },
       {
         key: "game",
-        title: dailyGame?.title ?? "Juego",
+        title: dailyGame?.title ?? "Game",
         subtitle:
           dailyGame?.game_type === "you_or_me"
-            ? "¿Tú o yo?"
-            : "¿Esto o lo otro?",
+            ? "You or Me?"
+            : "This or That?",
         emoji: dailyGame?.game_type === "you_or_me" ? "\u{1F914}" : "\u26A1",
         completed: gameCompleted,
         href: dailyGame ? `/app/game/${dailyGame.id}` : "#",
@@ -144,10 +144,10 @@ export default function HomePage() {
   return (
     <div>
       <h1 className="font-serif text-3xl text-primary font-light text-center mb-1">
-        Hoy
+        Today
       </h1>
       <p className="text-sm text-light text-center mb-8">
-        {completedCount}/{activities.length} completados
+        {completedCount}/{activities.length} completed
       </p>
 
       <div className="relative pl-10">

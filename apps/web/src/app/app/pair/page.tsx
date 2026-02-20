@@ -76,10 +76,10 @@ export default function PairPage() {
       {mode === "choose" && (
         <>
           <h1 className="font-serif text-3xl font-bold text-text mb-2 text-center">
-            Conecta con tu pareja
+            Connect with your partner
           </h1>
           <p className="text-muted text-center mb-8">
-            Invita a tu pareja o únete con un código.
+            Invite your partner or join with a code.
           </p>
 
           {error && <p className="text-red-500 text-sm text-center mb-4">{error}</p>}
@@ -90,13 +90,13 @@ export default function PairPage() {
               disabled={loading}
               className="w-full bg-primary text-white py-3.5 rounded-xl font-semibold hover:bg-primary-dark transition-colors disabled:opacity-50"
             >
-              {loading ? "Creando..." : "Invitar a mi pareja"}
+              {loading ? "Creating..." : "Invite my partner"}
             </button>
             <button
               onClick={() => setMode("join")}
               className="w-full border border-primary text-primary py-3.5 rounded-xl font-semibold hover:bg-primary/5 transition-colors"
             >
-              Tengo un código
+              I have a code
             </button>
           </div>
         </>
@@ -105,10 +105,10 @@ export default function PairPage() {
       {mode === "create" && (
         <>
           <h1 className="font-serif text-3xl font-bold text-text mb-2 text-center">
-            Invita a tu pareja
+            Invite your partner
           </h1>
           <p className="text-muted text-center mb-8">
-            Comparte este código con tu pareja.
+            Share this code with your partner.
           </p>
 
           <div className="bg-card border-2 border-primary rounded-2xl py-6 px-8 text-center mb-6">
@@ -121,7 +121,7 @@ export default function PairPage() {
             onClick={handleCopy}
             className="w-full border border-primary text-primary py-3.5 rounded-xl font-semibold hover:bg-primary/5 transition-colors mb-3"
           >
-            {copied ? "Copiado ✓" : "Copiar código"}
+            {copied ? "Copied ✓" : "Copy code"}
           </button>
 
           <button
@@ -131,7 +131,7 @@ export default function PairPage() {
             }}
             className="w-full bg-primary text-white py-3.5 rounded-xl font-semibold hover:bg-primary-dark transition-colors mb-3"
           >
-            Hecho
+            Done
           </button>
 
           <button
@@ -141,7 +141,7 @@ export default function PairPage() {
             }}
             className="w-full text-muted py-3 text-sm hover:text-text transition-colors"
           >
-            Tengo un código de mi pareja
+            I have a code from my partner
           </button>
         </>
       )}
@@ -149,16 +149,16 @@ export default function PairPage() {
       {mode === "join" && (
         <>
           <h1 className="font-serif text-3xl font-bold text-text mb-2 text-center">
-            Únete a tu pareja
+            Join your partner
           </h1>
           <p className="text-muted text-center mb-8">
-            Introduce el código de 6 caracteres de tu pareja.
+            Enter your partner's 6-character code.
           </p>
 
           <input
             type="text"
             maxLength={6}
-            placeholder="CÓDIGO"
+            placeholder="CODE"
             value={joinCode}
             onChange={(e) =>
               setJoinCode(e.target.value.toUpperCase().slice(0, 6))
@@ -173,7 +173,7 @@ export default function PairPage() {
             disabled={joinCode.length < 6 || loading}
             className="w-full bg-primary text-white py-3.5 rounded-xl font-semibold hover:bg-primary-dark transition-colors disabled:opacity-40 mb-3"
           >
-            {loading ? "Uniéndose..." : "Unirme"}
+            {loading ? "Joining..." : "Join"}
           </button>
 
           <button
@@ -183,7 +183,7 @@ export default function PairPage() {
             }}
             className="w-full text-muted py-3 text-sm hover:text-text transition-colors"
           >
-            Volver
+            Back
           </button>
         </>
       )}

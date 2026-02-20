@@ -12,6 +12,15 @@ export async function createSupabaseServerClient() {
         getAll() {
           return cookieStore.getAll();
         },
+        setAll(cookiesToSet) {
+          try {
+            cookiesToSet.forEach(({ name, value, options }) => {
+              cookieStore.set(name, value, options);
+            });
+          } catch {
+            // setAll can fail in Server Components (read-only context)
+          }
+        },
       },
     }
   );

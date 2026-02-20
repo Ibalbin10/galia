@@ -3,6 +3,8 @@ export interface Profile {
   display_name: string;
   avatar_url: string | null;
   relationship_id: string | null;
+  onboarding_completed: boolean;
+  pulse_reminder_time: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -14,6 +16,8 @@ export interface Relationship {
   invite_code: string;
   streak_count: number;
   streak_last_date: string | null;
+  streak_freeze_available: boolean;
   anniversary_date: string | null;
+  cover_photo_url: string | null;
   created_at: string;
 }

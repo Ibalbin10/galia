@@ -38,7 +38,7 @@ export default function QuestionPage() {
   const [loading, setLoading] = useState(true);
   const [userId, setUserId] = useState<string | null>(null);
   const [relationshipId, setRelationshipId] = useState<string | null>(null);
-  const [partnerName, setPartnerName] = useState("Tu pareja");
+  const [partnerName, setPartnerName] = useState("Your partner");
   const [question, setQuestion] = useState<DailyQuestion | null>(null);
   const [questionState, setQuestionState] = useState<QuestionState>("answer");
   const [answer, setAnswer] = useState("");
@@ -47,6 +47,7 @@ export default function QuestionPage() {
   const [partnerResponse, setPartnerResponse] =
     useState<QuestionResponse | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState("");
 
   const audioBlobRef = useRef<Blob | null>(null);
 
@@ -148,18 +149,20 @@ export default function QuestionPage() {
     if (!isAudio && !isText) return;
 
     setSubmitting(true);
+    setSubmitError("");
     const today = new Date().toLocaleDateString("en-CA");
 
     let audioUrl: string | null = null;
     if (isAudio) {
       audioUrl = await uploadAudio(audioBlobRef.current!);
       if (!audioUrl) {
+        setSubmitError("Failed to upload audio. Please try again.");
         setSubmitting(false);
         return;
       }
     }
 
-    const { error } = await supabase.from("question_responses").insert({
+    const { error: insertError } = await supabase.from("question_responses").insert({
       question_id: question.id,
       relationship_id: relationshipId,
       user_id: userId,
@@ -169,7 +172,10 @@ export default function QuestionPage() {
     });
 
     setSubmitting(false);
-    if (error) return;
+    if (insertError) {
+      setSubmitError("Something went wrong. Please try again.");
+      return;
+    }
 
     setMyResponse({
       user_id: userId,
@@ -202,7 +208,7 @@ export default function QuestionPage() {
         <div className="text-center">
           <span className="text-5xl block mb-4">{categoryEmoji}</span>
           <p className="text-xs font-semibold text-light uppercase tracking-wider mb-3">
-            Pregunta del día
+            Question of the day
           </p>
           <p className="text-2xl font-light text-text leading-relaxed mb-8">
             {question.question_text}
@@ -220,7 +226,7 @@ export default function QuestionPage() {
                       : "bg-card text-light hover:text-text border border-border"
                   }`}
                 >
-                  Texto
+                  Text
                 </button>
                 <button
                   type="button"
@@ -237,7 +243,7 @@ export default function QuestionPage() {
 
               {responseMode === "text" ? (
                 <textarea
-                  placeholder="Escribe tu respuesta..."
+                  placeholder="Write your answer..."
                   value={answer}
                   onChange={(e) => setAnswer(e.target.value)}
                   rows={4}
@@ -253,12 +259,14 @@ export default function QuestionPage() {
                 </div>
               )}
 
+              {submitError && <p className="text-red-500 text-sm mb-3">{submitError}</p>}
+
               <button
                 onClick={handleSubmit}
                 disabled={!canSubmit || submitting}
                 className="w-full bg-button text-white py-4 rounded-full font-semibold hover:opacity-90 transition-opacity disabled:opacity-40"
               >
-                {submitting ? "Enviando..." : "Enviar"}
+                {submitting ? "Submitting..." : "Submit"}
               </button>
             </>
           )}
@@ -266,13 +274,13 @@ export default function QuestionPage() {
           {questionState === "waiting" && (
             <div className="space-y-4">
               <p className="text-muted">
-                {"\u23F3"} Esperando a {partnerName}...
+                {"\u23F3"} Waiting for {partnerName}...
               </p>
               <button
                 onClick={loadData}
                 className="border border-primary text-primary px-8 py-3 rounded-full font-semibold hover:bg-primary/5 transition-colors"
               >
-                Actualizar
+                Refresh
               </button>
             </div>
           )}
@@ -280,7 +288,7 @@ export default function QuestionPage() {
           {questionState === "reveal" && (
             <div className="space-y-3 text-left">
               <ResponseCard
-                label="Tú"
+                label="You"
                 accentColor="bg-primary"
                 response={myResponse}
               />

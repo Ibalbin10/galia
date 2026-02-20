@@ -31,6 +31,7 @@ export default function PulsePage() {
   >([]);
   const [freeText, setFreeText] = useState("");
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
   const [initialLoading, setInitialLoading] = useState(true);
 
   useEffect(() => {
@@ -99,6 +100,7 @@ export default function PulsePage() {
   async function submitPulse() {
     if (!rating) return;
     setLoading(true);
+    setError("");
 
     const {
       data: { user },
@@ -114,7 +116,7 @@ export default function PulsePage() {
       .eq("id", user.id)
       .single();
 
-    const { data: pulse, error } = await supabase
+    const { data: pulse, error: insertError } = await supabase
       .from("pulse_entries")
       .insert({
         user_id: user.id,
@@ -125,9 +127,11 @@ export default function PulsePage() {
       .select("id")
       .single();
 
-    if (error) {
-      if (error.code === "23505") {
+    if (insertError) {
+      if (insertError.code === "23505") {
         setStep("done");
+      } else {
+        setError("Something went wrong. Please try again.");
       }
       setLoading(false);
       return;
@@ -178,10 +182,10 @@ export default function PulsePage() {
       <div className="flex flex-col items-center justify-center py-24">
         <span className="text-6xl mb-4">✨</span>
         <h1 className="font-serif text-3xl text-primary font-light">
-          Pulse registrado
+          Pulse recorded
         </h1>
         <p className="text-muted mt-3 text-center">
-          Vuelve mañana para tu siguiente check-in
+          Come back tomorrow for your next check-in
         </p>
       </div>
     );
@@ -206,10 +210,10 @@ export default function PulsePage() {
         {step === "rating" && (
           <div className="text-center">
             <h1 className="font-serif text-3xl text-primary font-light mb-3">
-              Tu Pulse
+              Your Pulse
             </h1>
             <p className="text-muted mb-8">
-              ¿Cómo te sientes con vuestra relación hoy?
+              How are you feeling about your relationship today?
             </p>
             <div className="flex justify-center gap-4 mt-6">
               {[1, 2, 3, 4, 5].map((n) => (
@@ -227,8 +231,8 @@ export default function PulsePage() {
               ))}
             </div>
             <div className="flex justify-between px-3 mt-3">
-              <span className="text-xs text-light">Mal</span>
-              <span className="text-xs text-light">Genial</span>
+              <span className="text-xs text-light">Not great</span>
+              <span className="text-xs text-light">Amazing</span>
             </div>
           </div>
         )}
@@ -236,10 +240,10 @@ export default function PulsePage() {
         {step === "emotions" && (
           <div>
             <h1 className="font-serif text-3xl text-primary font-light mb-3 text-center">
-              Emociones
+              Feelings
             </h1>
             <p className="text-muted mb-8 text-center">
-              Elige los emojis que reflejen cómo te sientes
+              Pick emojis that reflect how you feel
             </p>
             <div className="flex flex-wrap justify-center gap-4">
               {emotions.map((em) => {
@@ -278,10 +282,10 @@ export default function PulsePage() {
         {step === "influences" && (
           <div>
             <h1 className="font-serif text-3xl text-primary font-light mb-3 text-center">
-              Influencias
+              Influences
             </h1>
             <p className="text-muted mb-8 text-center">
-              ¿Qué te ha afectado positiva o negativamente hoy?
+              What affected you positively or negatively today?
             </p>
             <div className="space-y-1">
               {influences.map((inf) => {
@@ -326,13 +330,13 @@ export default function PulsePage() {
         {step === "text" && (
           <div>
             <h1 className="font-serif text-3xl text-primary font-light mb-3 text-center">
-              ¿Algo más?
+              Anything else?
             </h1>
             <p className="text-muted mb-8 text-center">
-              Comparte lo que quieras (opcional)
+              Share anything on your mind (optional)
             </p>
             <textarea
-              placeholder="Escribe aquí..."
+              placeholder="Write here..."
               value={freeText}
               onChange={(e) => setFreeText(e.target.value)}
               rows={5}
@@ -341,6 +345,8 @@ export default function PulsePage() {
           </div>
         )}
       </div>
+
+      {error && <p className="text-red-500 text-sm text-center">{error}</p>}
 
       {/* Footer */}
       <div className="flex items-center gap-3 pt-8">
@@ -363,9 +369,9 @@ export default function PulsePage() {
         >
           {step === "text"
             ? loading
-              ? "Guardando..."
-              : "Enviar Pulse"
-            : "Siguiente"}
+              ? "Saving..."
+              : "Submit Pulse"
+            : "Next"}
         </button>
       </div>
     </div>
